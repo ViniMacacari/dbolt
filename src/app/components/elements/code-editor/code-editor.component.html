@@ -7,6 +7,10 @@
         <button class="btn">
             <img (click)="runAll()" src="icons/execute-all.png" [title]="t('editor.runAll')" height="15px">
         </button>
+        <button type="button" class="btn" [class.btn-inactive]="isLoadingQuery" [disabled]="isLoadingQuery"
+            (click)="openDataflow()" [title]="t('queryDataflow.title')" [attr.aria-label]="t('queryDataflow.title')">
+            <img src="icons/diagram.png" height="15" width="15" alt="">
+        </button>
         <button class="btn" (click)="formatCode()">
             <img src="icons/star.png" [title]="t('editor.indentCode')" height="15px">
         </button>
@@ -15,6 +19,15 @@
         </button>
         <button class="btn" (click)="saveAs()">
             <img src="icons/save_as.png" [title]="t('editor.saveCodeAs')" height="15px">
+        </button>
+        <button class="btn" [class.btn-inactive]="!canUseVersionMessage" (click)="openVersionMessage()">
+            <img src="icons/book.png"
+                [title]="canUseVersionMessage ? t('editor.saveWithMessage') : t('editor.saveWithMessageDisabled')"
+                height="15px">
+        </button>
+        <button type="button" class="btn" (click)="openHistory()" [title]="t('queryHistory.title')"
+            [attr.aria-label]="t('queryHistory.title')">
+            <img src="icons/history.png" height="15" width="15" alt="">
         </button>
     </div>
     <div #codeEditorPanel class="code-editor py-2" [class.has-results]="queryResultOpen"
@@ -31,6 +44,7 @@
                 [isSelectResult]="queryResultIsSelect" [executedSql]="cacheSql" [dbContext]="tabInfo?.dbInfo"
                 [isExpanded]="queryResultExpanded" [isLoading]="isLoadingQuery" [isLoadingMore]="isLoadingMore"
                 [errorMessage]="queryError" [executionTimeMs]="queryExecutionTimeMs"
+                [canCancelQuery]="true" (cancelQuery)="cancelRunningQuery()"
                 (rowLimitChange)="onQueryFetchSizeChange($event)" (refreshQuery)="refreshQueryWithFetchSize()"
                 (resultHeightChange)="onQueryResultHeightChange($event)"
                 (toggleExpanded)="toggleQueryResultExpanded()"
@@ -40,4 +54,11 @@
 </div>
 
 <app-toast></app-toast>
+<app-query-history *ngIf="isHistoryOpen && active" [tabInfo]="tabInfo" [currentSql]="historySql"
+    (closed)="isHistoryOpen = false" (newFile)="newFileRequested.emit($event)"></app-query-history>
+<app-query-dataflow-debugger *ngIf="isDataflowOpen && active" [sql]="dataflowSql" [dbContext]="tabInfo?.dbInfo"
+    [queryName]="tabInfo?.name || ''" (closed)="isDataflowOpen = false"></app-query-dataflow-debugger>
 <app-save-query [data]="dataSave" *ngIf="isSaveAsOpen" (saved)="savedSaveAs($event)" (close)="closeSaveAs()"></app-save-query>
+
+<app-save-version-message *ngIf="isVersionMessageOpen" [queryName]="tabInfo?.name || ''"
+    (confirmed)="confirmVersionMessage($event)" (closed)="closeVersionMessage()"></app-save-version-message>

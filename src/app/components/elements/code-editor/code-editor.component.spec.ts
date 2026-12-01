@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 
 import { CodeEditorComponent } from './code-editor.component';
 
@@ -8,7 +9,8 @@ describe('CodeEditorComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CodeEditorComponent]
+      imports: [CodeEditorComponent],
+      providers: [provideHttpClient()]
     })
     .compileComponents();
 
@@ -126,6 +128,8 @@ describe('CodeEditorComponent', () => {
 
   it('marks added and modified lines relative to the last saved SQL', () => {
     component.tabInfo = {
+      persisted: true,
+      versioningEnabled: true,
       originalContent: 'SELECT\n  column_a\nFROM table_a'
     };
     const editor = (component as any).editor;
@@ -142,6 +146,8 @@ describe('CodeEditorComponent', () => {
 
   it('marks deleted lines and clears all markers after saving', () => {
     component.tabInfo = {
+      persisted: true,
+      versioningEnabled: true,
       originalContent: 'SELECT\n  column_a,\n  column_b\nFROM table_a'
     };
     const editor = (component as any).editor;
@@ -162,5 +168,55 @@ describe('CodeEditorComponent', () => {
     const savedDecorations = editor.getModel().getAllDecorations()
       .filter((decoration: any) => decoration.options.linesDecorationsClassName?.startsWith('dbolt-sql-change-'));
     expect(savedDecorations).toEqual([]);
+  });
+
+  it('renders a unified change diff and closes it on mouse down', () => {
+    (component as any).openChangePeek({
+      type: 'modified',
+      originalStartLine: 2,
+      currentStartLine: 2,
+      currentEndLine: 2,
+      originalLines: ['  old_column'],
+      currentLines: ['  new_column']
+    });
+
+    const peek = (component as any).changePeekNode as HTMLElement;
+    const rows = peek.querySelectorAll('.dbolt-change-peek-line');
+    const closeButton = peek.querySelector('.dbolt-change-peek-close') as HTMLButtonElement;
+
+    expect(rows.length).toBe(2);
+    expect(rows[0].classList).toContain('dbolt-change-peek-line-removed');
+    expect(rows[0].textContent).toContain('−');
+    expect(rows[0].textContent).toContain('old_column');
+    expect(rows[1].classList).toContain('dbolt-change-peek-line-added');
+    expect(rows[1].textContent).toContain('+');
+    expect(rows[1].textContent).toContain('new_column');
+
+    const mouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    closeButton.dispatchEvent(mouseDown);
+
+    expect(mouseDown.defaultPrevented).toBeTrue();
+    expect((component as any).changePeekClosing).toBeTrue();
+  });
+
+  it('stops waiting for a query that was cancelled instead of staying on the loading state', async () => {
+    let rejectQuery: (reason: unknown) => void = () => undefined;
+    const runQuery = (component as any).runQuery;
+    spyOn(runQuery, 'runSQL').and.callFake((_sql: string, _lines: number, _context: unknown, signal: AbortSignal) => {
+      return new Promise((_resolve, reject) => {
+        rejectQuery = reject;
+        signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+      });
+    });
+
+    const running = component.runSql('SELECT 1');
+    expect(component.isLoadingQuery).toBeTrue();
+
+    component.cancelRunningQuery();
+    await running;
+
+    expect(rejectQuery).toBeDefined();
+    expect(component.isLoadingQuery).toBeFalse();
+    expect(component.queryError).toBe(component.t('editor.queryCanceled'));
   });
 });
