@@ -232,6 +232,7 @@ export const enTranslations: TranslationCatalog = {
   'connection.portPlaceholder': 'Port',
   'connection.userPlaceholder': 'User',
   'connection.serviceNamePlaceholder': 'Service name (e.g. ORCLPDB1)',
+  'connection.databasePathPlaceholder': 'Database path or alias (e.g. C:/data/ERP.FDB or ERP)',
   'connection.passwordPlaceholder': 'Password',
   'connection.databasePlaceholder': 'Database type',
   'connection.versionPlaceholder': 'Version',
