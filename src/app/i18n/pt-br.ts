@@ -639,6 +639,13 @@ export const ptBrTranslations: TranslationCatalog = {
   'procedureInfo.noProcedureContext': 'Nenhum contexto de procedure disponível.',
   'procedureInfo.loadDdlFailed': 'Não foi possível carregar o DDL da procedure.',
 
+  'sqlViewer.viewMode': 'Modo de exibição do DDL',
+  'sqlViewer.formatted': 'Formatado',
+  'sqlViewer.original': 'Original',
+  'sqlViewer.lines': '{count} linhas',
+  'sqlViewer.copyAll': 'Copiar tudo',
+  'sqlViewer.copied': 'Copiado',
+
   'queryAssistant.select': 'Select',
   'queryAssistant.title': 'Assistente de query',
   'queryAssistant.selectBuilder': 'Select Builder',
