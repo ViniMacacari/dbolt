@@ -4,11 +4,40 @@ import { AgGridAngular } from 'ag-grid-angular'
 import { AllCommunityModule, ColDef, GridApi, GridReadyEvent, ModuleRegistry, RowClickedEvent } from 'ag-grid-community'
 import { ToastComponent } from '../../toast/toast.component'
 import { AppLanguageService } from '../../../services/language/app-language.service'
+import {
+  DatabaseObjectGroup,
+  getEngineObjectGroups,
+  isDatabaseObjectGroup
+} from '../../../utils/database-object-groups'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
-type ObjectGroup = 'tables' | 'views' | 'procedures' | 'indexes'
+type ObjectGroup = DatabaseObjectGroup
 type ObjectRow = Record<string, any>
+
+interface ObjectGroupConfig {
+  labelKey: string
+  singularKey: string
+  emptyMessageKey: string
+  icon: string
+}
+
+const OBJECT_TYPE_LABEL_KEYS: Record<string, string> = {
+  table: 'dbInfo.table',
+  view: 'dbInfo.view',
+  materialized_view: 'dbInfo.materializedView',
+  procedure: 'dbInfo.procedure',
+  function: 'dbInfo.function',
+  trigger: 'dbInfo.trigger',
+  sequence: 'dbInfo.sequence',
+  synonym: 'dbInfo.synonym',
+  type: 'dbInfo.typeObject',
+  domain: 'dbInfo.domain',
+  event: 'dbInfo.event',
+  index: 'dbInfo.index'
+}
+
+const GROUPS_WITH_TABLE_COLUMN: ObjectGroup[] = ['indexes', 'triggers']
 
 @Component({
   selector: 'app-db-info',
@@ -30,11 +59,6 @@ export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('gridWrapper') gridWrapper!: ElementRef<HTMLDivElement>
   @ViewChild(ToastComponent) toast!: ToastComponent
 
-  showTables: boolean = true
-  showViews: boolean = false
-  showProcedures: boolean = false
-  showIndexes: boolean = false
-
   activeRows: ObjectRow[] = []
   activeGroup: ObjectGroup = 'tables'
   gridHeight: string = '100%'
@@ -48,25 +72,72 @@ export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   private gridApi?: GridApi
   private isRestoringGridState = false
-  private readonly groupConfig: Record<ObjectGroup, {
-    singularKey: string
-    emptyMessageKey: string
-  }> = {
+  readonly groupConfig: Record<ObjectGroup, ObjectGroupConfig> = {
     tables: {
+      labelKey: 'dbInfo.tables',
       singularKey: 'dbInfo.table',
-      emptyMessageKey: 'dbInfo.noTablesFound'
+      emptyMessageKey: 'dbInfo.noTablesFound',
+      icon: 'icons/table.png'
     },
     views: {
+      labelKey: 'dbInfo.views',
       singularKey: 'dbInfo.view',
-      emptyMessageKey: 'dbInfo.noViewsFound'
+      emptyMessageKey: 'dbInfo.noViewsFound',
+      icon: 'icons/view.png'
+    },
+    materializedViews: {
+      labelKey: 'dbInfo.materializedViews',
+      singularKey: 'dbInfo.materializedView',
+      emptyMessageKey: 'dbInfo.noMaterializedViewsFound',
+      icon: 'icons/view.png'
     },
     procedures: {
+      labelKey: 'dbInfo.procedures',
       singularKey: 'dbInfo.procedure',
-      emptyMessageKey: 'dbInfo.noProceduresFound'
+      emptyMessageKey: 'dbInfo.noProceduresFound',
+      icon: 'icons/procedure.png'
+    },
+    functions: {
+      labelKey: 'dbInfo.functions',
+      singularKey: 'dbInfo.function',
+      emptyMessageKey: 'dbInfo.noFunctionsFound',
+      icon: 'icons/code.png'
+    },
+    triggers: {
+      labelKey: 'dbInfo.triggers',
+      singularKey: 'dbInfo.trigger',
+      emptyMessageKey: 'dbInfo.noTriggersFound',
+      icon: 'icons/run.png'
+    },
+    sequences: {
+      labelKey: 'dbInfo.sequences',
+      singularKey: 'dbInfo.sequence',
+      emptyMessageKey: 'dbInfo.noSequencesFound',
+      icon: 'icons/int.png'
+    },
+    synonyms: {
+      labelKey: 'dbInfo.synonyms',
+      singularKey: 'dbInfo.synonym',
+      emptyMessageKey: 'dbInfo.noSynonymsFound',
+      icon: 'icons/schema.png'
+    },
+    types: {
+      labelKey: 'dbInfo.types',
+      singularKey: 'dbInfo.typeObject',
+      emptyMessageKey: 'dbInfo.noTypesFound',
+      icon: 'icons/code-block.png'
+    },
+    events: {
+      labelKey: 'dbInfo.events',
+      singularKey: 'dbInfo.event',
+      emptyMessageKey: 'dbInfo.noEventsFound',
+      icon: 'icons/history.png'
     },
     indexes: {
+      labelKey: 'dbInfo.indexes',
       singularKey: 'dbInfo.index',
-      emptyMessageKey: 'dbInfo.noIndexesFound'
+      emptyMessageKey: 'dbInfo.noIndexesFound',
+      icon: 'icons/index.png'
     }
   }
 
@@ -103,20 +174,23 @@ export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
     this.queueGridResize()
   }
 
-  filterTables(): void {
-    this.setActiveGroup('tables')
+  get visibleGroups(): ObjectGroup[] {
+    const sgbd = this.data?.connection?.sgbd || this.tabInfo?.dbInfo?.sgbd
+    return getEngineObjectGroups(sgbd, this.data || {})
   }
 
-  filterViews(): void {
-    this.setActiveGroup('views')
+  selectGroup(group: ObjectGroup): void {
+    if (group === this.activeGroup) return
+
+    this.setActiveGroup(group)
   }
 
-  filterProcedures(): void {
-    this.setActiveGroup('procedures')
+  getGroupCount(group: ObjectGroup): number {
+    return this.getRows(group).length
   }
 
-  filterIndexes(): void {
-    this.setActiveGroup('indexes')
+  trackGroup(_index: number, group: ObjectGroup): ObjectGroup {
+    return group
   }
 
   onGridReady(event: GridReadyEvent): void {
@@ -178,10 +252,6 @@ export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
     this.persistDbInfoState()
 
     this.activeGroup = group
-    this.showTables = group === 'tables'
-    this.showViews = group === 'views'
-    this.showProcedures = group === 'procedures'
-    this.showIndexes = group === 'indexes'
 
     this.updateColumns()
     this.refreshActiveRows()
@@ -200,12 +270,8 @@ export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
     const dbInfoState = this.tabInfo?.dbInfoState
     const group = dbInfoState?.activeGroup as ObjectGroup | undefined
 
-    if (group && ['tables', 'views', 'procedures', 'indexes'].includes(group)) {
+    if (isDatabaseObjectGroup(group)) {
       this.activeGroup = group
-      this.showTables = group === 'tables'
-      this.showViews = group === 'views'
-      this.showProcedures = group === 'procedures'
-      this.showIndexes = group === 'indexes'
     }
   }
 
@@ -266,10 +332,15 @@ export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
       ...row,
       id: row['id'] || [this.activeGroup, table, name || index].filter(Boolean).join(':'),
       name,
-      objectType: this.t(this.groupConfig[this.activeGroup].singularKey),
+      objectType: this.getObjectTypeLabel(row),
       table,
       index_type: indexType
     }
+  }
+
+  private getObjectTypeLabel(row: ObjectRow): string {
+    const type = String(row['type'] || row['TYPE'] || '').toLowerCase()
+    return this.t(OBJECT_TYPE_LABEL_KEYS[type] || this.groupConfig[this.activeGroup].singularKey)
   }
 
   private readString(row: ObjectRow, keys: string[]): string {
@@ -299,7 +370,7 @@ export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
       }
     ]
 
-    if (this.activeGroup === 'indexes') {
+    if (GROUPS_WITH_TABLE_COLUMN.includes(this.activeGroup)) {
       columns.splice(1, 0, {
         headerName: this.t('dbInfo.tableColumn'),
         field: 'table',
@@ -307,7 +378,9 @@ export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
         minWidth: 220,
         tooltipField: 'table'
       })
+    }
 
+    if (this.activeGroup === 'indexes') {
       columns.push({
         headerName: this.t('dbInfo.indexType'),
         field: 'index_type',
