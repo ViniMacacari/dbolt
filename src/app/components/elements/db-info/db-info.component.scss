@@ -138,13 +138,16 @@
 }
 
 .db-info-container .editor-toolbar {
-    flex: 0 0 160px;
+    flex: 0 0 180px;
     background-color: var(--dbolt-1b1b1b);
     border-radius: 15px;
     padding: 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
 
     .btn {
         display: flex;
+        flex: 0 0 auto;
         align-items: center;
         width: 100%;
         padding: 5px;
@@ -156,8 +159,17 @@
         cursor: pointer;
         transition: all 0.2s ease-in-out;
 
+        .group-label {
+            min-width: 0;
+            overflow: hidden;
+            text-align: left;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
         small {
             color: var(--dbolt-969696);
+            flex: 0 0 auto;
             margin-left: auto;
         }
 
@@ -167,6 +179,7 @@
     }
 
     .separator {
+        flex: 0 0 auto;
         height: 1px;
         border-bottom: 1px solid var(--dbolt-3d3a3a);
     }
