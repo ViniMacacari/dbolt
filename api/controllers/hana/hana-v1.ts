@@ -7,7 +7,7 @@ import SQuerysHana from '../../services/queries/hana/hana-v1.js';
 import ListObjectsHanaV1 from '../../services/database-info/hana/hana-v1.js';
 import DiagramHanaV1 from '../../services/diagrams/hana/hana-v1.js';
 import DatabaseVersionService from '../../services/database-version/database-version.js';
-import { sendBadRequest, sendInternalError, sendServiceResult } from '../../utils/http.js';
+import { sendBadRequest, sendInternalError, sendQueryResult, sendServiceResult } from '../../utils/http.js';
 import { getConnectionKey, getQueryString } from '../../utils/request-context.js';
 
 import type {
@@ -110,7 +110,7 @@ class CHanaV1 {
   ): Promise<void> {
     try {
       const result = await SQuerysHana.query(req.body.sql, req.body.maxLines, req.body.connectionKey);
-      sendServiceResult(res, result);
+      sendQueryResult(req, res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
     }

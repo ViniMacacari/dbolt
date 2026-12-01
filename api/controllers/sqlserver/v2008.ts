@@ -7,7 +7,7 @@ import SQuerySQLServerV1 from '../../services/queries/sqlserver/v2008.js';
 import ListObjectsSQLServerV1 from '../../services/database-info/sqlserver/v2008.js';
 import DiagramSQLServerV1 from '../../services/diagrams/sqlserver/v2008.js';
 import DatabaseVersionService from '../../services/database-version/database-version.js';
-import { sendBadRequest, sendInternalError, sendServiceResult } from '../../utils/http.js';
+import { sendBadRequest, sendInternalError, sendQueryResult, sendServiceResult } from '../../utils/http.js';
 import { getConnectionKey, getQueryString } from '../../utils/request-context.js';
 
 import type {
@@ -118,7 +118,7 @@ class CSQLServerV1 {
         req.body.maxLines,
         req.body.connectionKey
       );
-      sendServiceResult(res, result);
+      sendQueryResult(req, res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
     }

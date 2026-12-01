@@ -1,8 +1,10 @@
-import sql, {
-  type ConnectionPool,
-  type config as SqlConfig,
-  type IResult
+import type {
+  ConnectionPool,
+  config as SqlConfig,
+  IResult
 } from 'mssql';
+
+import { loadMssql } from '../../utils/database-drivers.js';
 
 import { makeUniqueColumnNames } from '../../utils/query-columns.js';
 import {
@@ -68,7 +70,7 @@ class SQLServerV1 {
     };
 
     try {
-      const connectionPool = new sql.ConnectionPool(normalizedConfig);
+      const connectionPool = new (loadMssql().ConnectionPool)(normalizedConfig);
 
       watchConnectionFailures(connectionPool, 'SQL Server', () => {
         this.dropLostConnection(key, connectionPool);

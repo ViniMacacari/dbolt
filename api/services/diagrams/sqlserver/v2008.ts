@@ -1,4 +1,4 @@
-import sql from 'mssql';
+import { loadMssql } from '../../../utils/database-drivers.js';
 import SQLServerV1 from '../../../models/sqlserver/v2008.js';
 import SSSQLServerV1 from '../../schemas/sqlserver/v2008.js';
 import { getErrorMessage } from '../../../utils/errors.js';
@@ -70,8 +70,8 @@ class DiagramSQLServerV1 {
   }
 
   private schemaParameters(schemaName: string, objectName?: string): SqlServerQueryParameter[] {
-    const parameters: SqlServerQueryParameter[] = [{ name: 'schemaName', type: sql.NVarChar, value: schemaName }];
-    if (objectName) parameters.push({ name: 'objectName', type: sql.NVarChar, value: objectName });
+    const parameters: SqlServerQueryParameter[] = [{ name: 'schemaName', type: loadMssql().NVarChar, value: schemaName }];
+    if (objectName) parameters.push({ name: 'objectName', type: loadMssql().NVarChar, value: objectName });
     return parameters;
   }
 
