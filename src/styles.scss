@@ -777,10 +777,17 @@ input[type='number']::-webkit-outer-spin-button {
 
 .monaco-editor .margin {
     background-color: var(--dbolt-editor-gutter-surface) !important;
+    transition: width .18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .monaco-editor .margin {
+        transition: none;
+    }
 }
 
 .monaco-editor:not(.dbolt-sql-viewer) .margin {
-    width: 30px !important;
+    width: var(--dbolt-gutter-width, 30px) !important;
 }
 
 .monaco-editor {
