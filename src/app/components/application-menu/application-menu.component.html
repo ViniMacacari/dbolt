@@ -3,6 +3,7 @@
         <img src="icons/dbolt-square.png" alt="">
         <span class="brand-name">DBolt</span>
         <span class="brand-version" *ngIf="appVersion">v{{ appVersion }}</span>
+        <span class="brand-channel" *ngIf="isBetaBuild">Beta</span>
     </div>
 
     <nav class="application-menu" [attr.aria-label]="t('applicationMenu.ariaLabel')">

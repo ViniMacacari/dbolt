@@ -33,6 +33,9 @@
     "build-installer": "electron-builder --win nsis",
     "build-installer:windows": "electron-builder --win nsis",
     "dbolt": "npm run build:frontend:electron && npm run build:backend && npm run build-installer:windows",
+    "build:backend:beta": "cross-env DBOLT_RELEASE_CHANNEL=beta npm run build:backend",
+    "build-installer:windows:beta": "electron-builder --win nsis --config.appId=com.dbolt.app.beta --config.productName=\"DBOLT Database Manager Beta\" --config.executableName=dbolt-beta --config.extraMetadata.productName=\"DBOLT Database Manager Beta\" --config.win.icon=./public/favicon-beta.ico --config.directories.output=dist/installer-beta",
+    "dbolt:beta": "npm run build:frontend:electron && npm run build:backend:beta && npm run build-installer:windows:beta",
     "build-installer:linux": "node scripts/build-linux-installers.cjs",
     "dbolt:linux": "npm run build:frontend:electron && npm run build:backend && npm run build-installer:linux"
   },

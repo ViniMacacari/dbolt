@@ -22,6 +22,7 @@ export interface AppUpdateIpcOptions {
   ipcMain: IpcMain;
   shell: Shell;
   isTrustedRendererUrl(rawUrl: string): boolean;
+  updatesEnabled?: boolean;
 }
 
 interface InstallerPayload {
@@ -52,19 +53,25 @@ interface AppUpdatePlatformInfo {
 
 export function registerAppUpdateIpc(options: AppUpdateIpcOptions): void {
   const service = new ElectronAppUpdateService(options.app, options.shell);
+  const updatesEnabled = options.updatesEnabled !== false;
 
   options.ipcMain.handle(APP_UPDATE_PLATFORM_CHANNEL, (event) => {
     assertTrustedRenderer(event, options.isTrustedRendererUrl);
-    return service.getPlatformInfo();
+    const platformInfo = service.getPlatformInfo();
+    return updatesEnabled ? platformInfo : { ...platformInfo, canOpenInstaller: false };
   });
 
   options.ipcMain.handle(APP_UPDATE_MANIFEST_CHANNEL, async (event) => {
     assertTrustedRenderer(event, options.isTrustedRendererUrl);
-    return service.getDownloadsManifest();
+    return updatesEnabled ? service.getDownloadsManifest() : { platforms: [], releases: [] };
   });
 
   options.ipcMain.handle(APP_UPDATE_INSTALLER_CHANNEL, async (event, payload: unknown) => {
     assertTrustedRenderer(event, options.isTrustedRendererUrl);
+    if (!updatesEnabled) {
+      throw new Error('Updates are disabled in this build.');
+    }
+
     return service.downloadAndOpenInstaller(payload, (progress) => {
       if (!event.sender.isDestroyed()) {
         const requestId = isRecord(payload) && typeof payload['requestId'] === 'string'

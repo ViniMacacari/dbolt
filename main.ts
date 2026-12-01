@@ -9,6 +9,7 @@ import {
   getInternalApiSessionToken
 } from './api/services/security/internal-session-token.js';
 import { installProcessSafetyGuards } from './api/utils/process-guards.js';
+import AppInfo from './api/services/dbolt/app-info.js';
 import { registerAppUpdateIpc } from './electron/services/app-update.js';
 
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron') as typeof import('electron');
@@ -41,6 +42,18 @@ const OPENAI_OAUTH_CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann';
 const OPENAI_OAUTH_REDIRECT_URI = 'http://localhost:1455/auth/callback';
 
 const RENDERER_RECOVERY_INTERVAL_MS = 10_000;
+const BETA_APP_USER_MODEL_ID = 'com.dbolt.app.beta';
+const BETA_USER_DATA_FOLDER = 'dbolt-beta';
+const isBetaBuild = AppInfo.isBeta();
+
+if (isBetaBuild) {
+  app.setName(AppInfo.getAppInfo().productName);
+  app.setPath('userData', path.join(app.getPath('appData'), BETA_USER_DATA_FOLDER));
+
+  if (process.platform === 'win32') {
+    app.setAppUserModelId(BETA_APP_USER_MODEL_ID);
+  }
+}
 
 let win: InstanceType<typeof BrowserWindow> | null = null;
 let lastRendererRecoveryAt = 0;
@@ -293,7 +306,8 @@ registerAppUpdateIpc({
   app,
   ipcMain,
   shell,
-  isTrustedRendererUrl
+  isTrustedRendererUrl,
+  updatesEnabled: !isBetaBuild
 });
 
 function createWindow(): void {
@@ -310,7 +324,7 @@ function createWindow(): void {
     minWidth: 800,
     backgroundColor: '#131313',
     frame: false,
-    title: 'DBolt',
+    title: isBetaBuild ? 'DBolt Beta' : 'DBolt',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,

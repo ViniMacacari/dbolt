@@ -12,5 +12,9 @@ export class AppInstalledVersionService {
     const appInfo = await this.internalApi.get<{ version: string }>('/api/app-info')
     return appInfo.version
   }
-}
 
+  async isBetaBuild(): Promise<boolean> {
+    const appInfo = await this.internalApi.get<{ channel?: string }>('/api/app-info')
+    return appInfo.channel === 'beta'
+  }
+}
