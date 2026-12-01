@@ -31,6 +31,7 @@ export class AiChatMessageComponent implements OnChanges, OnDestroy {
   @Input() actionsDisabled: boolean = false
   @Input() canRetry: boolean = false
   @Input() canEdit: boolean = false
+  @Input() streaming: boolean = false
   @Output() sqlRequested = new EventEmitter<string>()
   @Output() retry = new EventEmitter<void>()
   @Output() edited = new EventEmitter<string>()
@@ -38,6 +39,7 @@ export class AiChatMessageComponent implements OnChanges, OnDestroy {
 
   editing: boolean = false
   draft: string = ''
+  reasoningExpanded: boolean = false
 
   formattedContent!: SafeHtml
   private displayContent: string = ''
@@ -78,6 +80,18 @@ export class AiChatMessageComponent implements OnChanges, OnDestroy {
     }
 
     return this.t('aiAssistant.thoughtFor', { seconds })
+  }
+
+  get hasReasoning(): boolean {
+    return this.message.role === 'assistant' && Boolean(this.message.reasoning?.trim())
+  }
+
+  get reasoningToggleLabel(): string {
+    return this.thinkingTimeLabel || this.t('aiAssistant.reasoningTitle')
+  }
+
+  toggleReasoning(): void {
+    this.reasoningExpanded = !this.reasoningExpanded
   }
 
   get showActions(): boolean {
