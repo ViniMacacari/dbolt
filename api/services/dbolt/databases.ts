@@ -91,6 +91,18 @@ class Databases {
           }
         ],
         active: true
+      },
+      {
+        id: 8,
+        database: 'Firebird',
+        versions: [
+          {
+            name: 'global-version',
+            service: 'firebird-v1',
+            date: '2026-12-01'
+          }
+        ],
+        active: true
       }
     ];
   }
