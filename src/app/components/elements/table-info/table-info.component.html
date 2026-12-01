@@ -77,11 +77,10 @@
             </p>
         </div>
 
-        <div *ngIf="showDDL" class="ddl-panel">
-            <p class="metadata-status" *ngIf="isLoadingMetadata">{{ t('tableInfo.loadingDdl') }}</p>
-            <p class="metadata-status error" *ngIf="metadataError">{{ metadataError }}</p>
-            <pre *ngIf="!isLoadingMetadata && !metadataError">{{ ddl || t('tableInfo.noDdlAvailable') }}</pre>
-        </div>
+        <app-sql-code-viewer class="ddl-viewer" [class.ddl-viewer-hidden]="!showDDL" [sql]="ddl"
+            [isLoading]="isLoadingMetadata" [errorMessage]="metadataError"
+            [loadingMessage]="t('tableInfo.loadingDdl')" [emptyMessage]="t('tableInfo.noDdlAvailable')">
+        </app-sql-code-viewer>
     </div>
 </div>
 
