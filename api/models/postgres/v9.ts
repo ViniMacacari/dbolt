@@ -11,6 +11,7 @@ import {
   DB_CONNECT_TIMEOUT_MS,
   DB_KEEP_ALIVE_DELAY_MS,
   DB_STATEMENT_TIMEOUT_MS,
+  closeWithin,
   watchConnectionFailures
 } from '../../utils/database-runtime.js';
 
@@ -55,6 +56,7 @@ class PgV1 {
       return connection;
     } catch (error: unknown) {
       console.error('Error connecting to PostgreSQL:', error);
+      void closeWithin(() => connection.end(), 'PostgreSQL');
       throw error;
     }
   }
@@ -74,15 +76,8 @@ class PgV1 {
       return;
     }
 
-    try {
-      await state.connection.end();
-      console.log('Disconnected from PostgreSQL successfully');
-    } catch (error: unknown) {
-      console.error('Error disconnecting from PostgreSQL:', error);
-      throw error;
-    } finally {
-      PgV1.connections.delete(key);
-    }
+    PgV1.connections.delete(key);
+    await closeWithin(() => state.connection.end(), 'PostgreSQL');
   }
 
   async executeQuery(
