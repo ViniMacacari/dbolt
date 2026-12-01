@@ -25,15 +25,17 @@
                     [placeholder]="t('queryLibrary.database')"></app-input-list>
             </div>
 
-            <div class="compare-strip" *ngIf="compareTargets.length > 0">
-                <div class="compare-selected">
-                    <strong>{{ t('loadQuery.selectedCount', { count: compareTargets.length }) }}</strong>
-                    <span *ngFor="let target of compareTargets">{{ targetLabel(target) }}</span>
-                </div>
-                <div class="compare-strip-actions">
-                    <button type="button" class="clear-button" (click)="clearCompareSelection()">{{ t('loadQuery.clear') }}</button>
-                    <button type="button" class="compare-button" [disabled]="compareTargets.length !== 2"
-                        (click)="compareSelected()">{{ t('loadQuery.compareSelected') }}</button>
+            <div class="compare-strip-shell" *ngIf="compareTargets.length > 0" @expandCollapse>
+                <div class="compare-strip">
+                    <div class="compare-selected">
+                        <strong>{{ t('loadQuery.selectedCount', { count: compareTargets.length }) }}</strong>
+                        <span *ngFor="let target of compareTargets" @fadeIn>{{ targetLabel(target) }}</span>
+                    </div>
+                    <div class="compare-strip-actions">
+                        <button type="button" class="clear-button" (click)="clearCompareSelection()">{{ t('loadQuery.clear') }}</button>
+                        <button type="button" class="compare-button" [disabled]="compareTargets.length !== 2"
+                            (click)="compareSelected()">{{ t('loadQuery.compareSelected') }}</button>
+                    </div>
                 </div>
             </div>
 
@@ -42,7 +44,7 @@
                 <strong>{{ currentFolderLabel }}</strong>
             </div>
 
-            <div class="queries" *ngIf="hasVisibleItems()">
+            <div class="queries" *ngIf="hasVisibleItems()" [@listStagger]="viewRevision">
                 <button type="button" class="folder-item" *ngFor="let folder of getVisibleFolders()"
                     (click)="openFolder(folder)">
                     <img src="icons/folder.png" height="22px">
@@ -74,53 +76,55 @@
                         </button>
                     </div>
 
-                    <div class="version-panel" *ngIf="expandedHistoryQueryId === query.id">
-                        <div class="version-header">
-                            <strong>{{ t('loadQuery.versionHistory') }}</strong>
-                            <small>{{ query.name }}</small>
-                        </div>
+                    <div class="version-panel-shell" *ngIf="expandedHistoryQueryId === query.id" @expandCollapse>
+                        <div class="version-panel" [@listStagger]="getQueryVersions(query).length">
+                            <div class="version-header">
+                                <strong>{{ t('loadQuery.versionHistory') }}</strong>
+                                <small>{{ query.name }}</small>
+                            </div>
 
-                        <div class="version-current" [class.selected]="isCurrentQuerySelected(query)">
-                            <button type="button" class="target-select"
-                                [class.selected]="isCurrentQuerySelected(query)"
-                                (click)="toggleCurrentQueryCompare(query, $event)">
-                                {{ compareActionLabel(isCurrentQuerySelected(query)) }}
-                            </button>
-                            <span>
-                                <strong>{{ t('queryCompare.currentFile') }}</strong>
-                                <small>{{ formatDate(query.updatedAt) }}</small>
-                            </span>
-                        </div>
+                            <div class="version-current" [class.selected]="isCurrentQuerySelected(query)">
+                                <button type="button" class="target-select"
+                                    [class.selected]="isCurrentQuerySelected(query)"
+                                    (click)="toggleCurrentQueryCompare(query, $event)">
+                                    {{ compareActionLabel(isCurrentQuerySelected(query)) }}
+                                </button>
+                                <span>
+                                    <strong>{{ t('queryCompare.currentFile') }}</strong>
+                                    <small>{{ formatDate(query.updatedAt) }}</small>
+                                </span>
+                            </div>
 
-                        <div class="version-item" *ngFor="let version of getQueryVersions(query)"
-                            [class.selected]="isVersionSelected(query, version)">
-                            <button type="button" class="target-select" [class.selected]="isVersionSelected(query, version)"
-                                (click)="toggleVersionCompare(query, version, $event)">
-                                {{ compareActionLabel(isVersionSelected(query, version)) }}
-                            </button>
-                            <span>
-                                <strong>{{ versionLabel(version.id) }}</strong>
-                                <small>{{ formatDate(version.changedAt) }}</small>
-                                <small class="version-message" *ngIf="version.message"
-                                    [title]="version.message">{{ version.message }}</small>
-                            </span>
-                            <span class="version-actions">
-                                <button type="button" (click)="openVersionCopy(query, version, $event)">
-                                    {{ t('loadQuery.editCopy') }}
+                            <div class="version-item" *ngFor="let version of getQueryVersions(query)"
+                                [class.selected]="isVersionSelected(query, version)">
+                                <button type="button" class="target-select" [class.selected]="isVersionSelected(query, version)"
+                                    (click)="toggleVersionCompare(query, version, $event)">
+                                    {{ compareActionLabel(isVersionSelected(query, version)) }}
                                 </button>
-                                <button type="button" (click)="restoreVersion(query, version, $event)">
-                                    {{ t('loadQuery.restore') }}
-                                </button>
-                            </span>
+                                <span>
+                                    <strong>{{ versionLabel(version.id) }}</strong>
+                                    <small>{{ formatDate(version.changedAt) }}</small>
+                                    <small class="version-message" *ngIf="version.message"
+                                        [title]="version.message">{{ version.message }}</small>
+                                </span>
+                                <span class="version-actions">
+                                    <button type="button" (click)="openVersionCopy(query, version, $event)">
+                                        {{ t('loadQuery.editCopy') }}
+                                    </button>
+                                    <button type="button" (click)="restoreVersion(query, version, $event)">
+                                        {{ t('loadQuery.restore') }}
+                                    </button>
+                                </span>
+                            </div>
+                            <small class="empty-history" *ngIf="getQueryVersions(query).length === 0" @fadeIn>
+                                {{ t('loadQuery.noSavedVersions') }}
+                            </small>
                         </div>
-                        <small class="empty-history" *ngIf="getQueryVersions(query).length === 0">
-                            {{ t('loadQuery.noSavedVersions') }}
-                        </small>
                     </div>
                 </div>
             </div>
 
-            <div class="empty-state" *ngIf="!hasVisibleItems()">
+            <div class="empty-state" *ngIf="!hasVisibleItems()" @fadeIn>
                 <img src="icons/folder-code.png" height="28px">
                 <span>{{ t('loadQuery.noFiles') }}</span>
             </div>
