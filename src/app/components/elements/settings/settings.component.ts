@@ -509,7 +509,7 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get requiresDefaultDatabase(): boolean {
-    return ['MySQL', 'Postgres', 'SqlServer'].includes(this.selectedConnection?.database || '')
+    return ['MySQL', 'MariaDB', 'Postgres', 'SqlServer'].includes(this.selectedConnection?.database || '')
   }
 
   get requiresDefaultSchema(): boolean {
