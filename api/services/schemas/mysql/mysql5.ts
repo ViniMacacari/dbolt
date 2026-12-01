@@ -9,12 +9,13 @@ import type {
 
 type CurrentDatabaseRow = QueryRow & { database: string | null };
 
-class SSMySQLV1 {
-  private readonly db = new MySQLV1();
+export class SSMySQLV1 {
+  constructor(private readonly db: MySQLV1 = new MySQLV1()) { }
+
 
   async getSelectedDatabase(connectionKey?: string): Promise<SelectedSchemaResult> {
     if (this.db.getStatus(connectionKey) !== 'connected') {
-      console.log('Reconnecting to MySQL...');
+      console.log(`Reconnecting to ${this.db.engine}...`);
       await this.db.connect(this.db.getConfig(connectionKey), connectionKey);
     }
 
@@ -31,7 +32,7 @@ class SSMySQLV1 {
 
       return { success: true, database: result[0].database, schema: 'mysql' };
     } catch (error: unknown) {
-      throw new Error(`Not connected to MySQL: ${getErrorMessage(error)}`);
+      throw new Error(`Not connected to ${this.db.engine}: ${getErrorMessage(error)}`);
     }
   }
 
