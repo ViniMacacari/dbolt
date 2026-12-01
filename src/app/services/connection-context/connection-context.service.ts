@@ -99,22 +99,31 @@ export class ConnectionContextService {
     return [
       'not connected',
       'no active connection',
+      'connection down',
       'connection is closed',
       'connection closed',
       'connection terminated',
       'connection lost',
+      'connection reset',
+      'socket closed',
       'server closed the connection',
       'client has encountered a connection error',
       'protocol_connection_lost',
       'econnreset',
       'econnrefused',
       'econnaborted',
+      'econnclosed',
+      'enotopen',
+      'esocket',
       'etimedout',
       'ehostunreach',
       'enetunreach',
+      'enetdown',
       'enotfound',
       'epipe',
-      'socket hang up'
+      'socket hang up',
+      '-10807',
+      '-10108'
     ].some((connectionError) => errorText.includes(connectionError))
   }
 
