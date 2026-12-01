@@ -526,7 +526,9 @@ class AiAssistantAgentService {
       'tsql',
       'mssql',
       'sqlserver',
-      'hana'
+      'hana',
+      'oracle',
+      'plsql'
     ]);
     const blocks = String(content || '').matchAll(/```([A-Za-z0-9_-]*)[ \t]*\r?\n([\s\S]*?)```/g);
 
@@ -632,6 +634,10 @@ class AiAssistantAgentService {
       return 'sqlite';
     }
 
+    if (normalized === 'oracle' || normalized === 'oracle database') {
+      return 'oracle';
+    }
+
     return '';
   }
 
@@ -656,6 +662,14 @@ class AiAssistantAgentService {
 
   private getDialectPromptRules(readonlyContext: AiReadonlyDatabaseContext | undefined): string[] {
     const database = String(readonlyContext?.sgbd || '').toLowerCase();
+
+    if (database === 'oracle') {
+      return [
+        'Oracle dialect rule: there is no LIMIT or TOP clause. Limit rows with FETCH FIRST n ROWS ONLY (Oracle 12c and later) or with a ROWNUM filter on an inline view.',
+        'Oracle uppercases unquoted identifiers. Use double quotes with the exact metadata case only for mixed-case or lowercase identifiers. Do not use brackets or backticks.',
+        'Oracle example shape after columns are confirmed: SELECT ORDER_ID, CREATED_AT FROM ORDERS ORDER BY ORDER_ID DESC FETCH FIRST 1 ROWS ONLY. Use DUAL for selects without a table.'
+      ];
+    }
 
     if (database !== 'hana') {
       return [];
