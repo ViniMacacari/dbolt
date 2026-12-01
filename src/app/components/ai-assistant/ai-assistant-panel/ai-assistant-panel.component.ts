@@ -40,6 +40,15 @@ import {
   modelOption,
   staticModelOptionsForProvider
 } from '../../../services/ai-assistant/ai-assistant-model-catalog'
+import {
+  expandCollapse,
+  fadeIn,
+  fadeInOut,
+  fadeInWhen,
+  listItemInOut,
+  listStagger,
+  slideInOut
+} from '../../../animations/dbolt-animations'
 
 interface AiTurnOptions {
   allowDatabaseContext: boolean
@@ -61,6 +70,7 @@ interface AiTurnOptions {
   ],
   templateUrl: './ai-assistant-panel.component.html',
   styleUrl: './ai-assistant-panel.component.scss',
+  animations: [expandCollapse, fadeIn, fadeInOut, fadeInWhen, listItemInOut, listStagger, slideInOut],
   host: {
     '[class.expanded]': 'sidebarExpanded'
   }
@@ -121,6 +131,7 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
   private modelOptionsRequestId: number = 0
   private sqlContextTargets = new Map<string, unknown>()
   private turnOptions = new Map<string, AiTurnOptions>()
+  private animatedMessageIds = new Set<string>()
   private pendingRequest: AbortController | null = null
   private stopRequested: boolean = false
 
@@ -148,6 +159,7 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
     this.stopSending()
     this.sqlContextTargets.clear()
     this.turnOptions.clear()
+    this.animatedMessageIds.clear()
   }
 
   ngAfterViewChecked(): void {
@@ -344,6 +356,7 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
     }
 
     this.turnOptions.set(userMessage.id, options)
+    this.animatedMessageIds.add(userMessage.id)
     this.messages = [...this.messages, userMessage]
     await this.saveConversationMessages(conversationId, this.messages)
     await this.requestAssistantReply(conversationId, options)
@@ -378,6 +391,7 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
 
     this.forgetMessagesFrom(index)
     this.turnOptions.set(editedMessage.id, options)
+    this.animatedMessageIds.add(editedMessage.id)
     this.messages = [...this.messages.slice(0, index), editedMessage]
     await this.saveConversationMessages(conversationId, this.messages)
     await this.requestAssistantReply(conversationId, options)
@@ -454,6 +468,9 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
       if (currentSqlTarget) {
         this.sqlContextTargets.set(assistantMessage.id, currentSqlTarget)
       }
+      if (!this.liveAnswerBuffer.trim()) {
+        this.animatedMessageIds.add(assistantMessage.id)
+      }
       this.messages = [...this.messages, assistantMessage]
       await this.saveConversationMessages(conversationId, this.messages)
 
@@ -469,10 +486,9 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
       }
     } catch (error: unknown) {
       if (!this.stopRequested) {
-        this.messages = [
-          ...this.messages,
-          this.createMessage('assistant', this.getErrorMessage(error, this.t('aiAssistant.responseError')), true)
-        ]
+        const errorMessage = this.createMessage('assistant', this.getErrorMessage(error, this.t('aiAssistant.responseError')), true)
+        this.animatedMessageIds.add(errorMessage.id)
+        this.messages = [...this.messages, errorMessage]
         await this.saveConversationMessages(conversationId, this.messages)
       }
     } finally {
@@ -584,6 +600,7 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
     for (const message of this.messages.slice(index)) {
       this.sqlContextTargets.delete(message.id)
       this.turnOptions.delete(message.id)
+      this.animatedMessageIds.delete(message.id)
     }
   }
 
@@ -597,6 +614,10 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
 
   trackMessage(_index: number, message: AiChatMessage): string {
     return message.id
+  }
+
+  isMessageAnimated(message: AiChatMessage): boolean {
+    return this.animatedMessageIds.has(message.id)
   }
 
   trackConversation(_index: number, conversation: AiAssistantConversation): string {
