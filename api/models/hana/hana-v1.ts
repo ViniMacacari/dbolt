@@ -1,6 +1,7 @@
 import hana, {
   type Connection as HanaConnection,
-  type HanaParameterList
+  type HanaParameterList,
+  type Statement as HanaStatement
 } from '@sap/hana-client';
 
 import type {
@@ -11,6 +12,14 @@ import type {
   QueryRowsWithColumns
 } from '../../types.js';
 import { normalizeColumnNames } from '../../utils/query-columns.js';
+import {
+  DB_CONNECT_TIMEOUT_MS,
+  DB_KEEP_ALIVE_DELAY_MS,
+  DB_KEEP_ALIVE_INTERVAL_MS,
+  DB_KEEP_ALIVE_PROBES,
+  closeWithin,
+  isConnectionLostError
+} from '../../utils/database-runtime.js';
 
 class HanaV1 {
   private readonly defaultConnectionKey = 'default';
@@ -22,18 +31,54 @@ class HanaV1 {
       await this.disconnect(key);
     }
 
-    const normalizedConfig = { ...config };
+    const normalizedConfig: HanaConnectionConfig = {
+      CONNECTTIMEOUT: DB_CONNECT_TIMEOUT_MS,
+      TCPKEEPALIVEIDLE: this.toSeconds(DB_KEEP_ALIVE_DELAY_MS),
+      TCPKEEPALIVEINTERVAL: this.toSeconds(DB_KEEP_ALIVE_INTERVAL_MS),
+      TCPKEEPALIVECOUNT: Math.max(1, DB_KEEP_ALIVE_PROBES),
+      ...config
+    };
     const connection = hana.createConnection();
 
     try {
-      connection.connect(normalizedConfig);
+      await this.openConnection(connection, normalizedConfig);
       HanaV1.connections.set(key, { connection, config: normalizedConfig });
       console.log('Connected to HANA successfully');
       return connection;
     } catch (error: unknown) {
       console.error('Error connecting to HANA:', error);
+      void closeWithin(() => this.closeConnection(connection), 'HANA');
       throw error;
     }
+  }
+
+  private openConnection(
+    connection: HanaConnection,
+    config: HanaConnectionConfig
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      connection.connect(config, (error: Error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      });
+    });
+  }
+
+  private closeConnection(connection: HanaConnection): Promise<void> {
+    return new Promise((resolve, reject) => {
+      connection.disconnect((error?: Error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      });
+    });
   }
 
   async disconnect(connectionKey?: string): Promise<void> {
@@ -45,15 +90,22 @@ class HanaV1 {
       return;
     }
 
-    try {
-      state.connection.disconnect();
-      console.log('Disconnected from HANA successfully');
-    } catch (error: unknown) {
-      console.error('Error disconnecting from HANA:', error);
-      throw error;
-    } finally {
-      HanaV1.connections.delete(key);
+    HanaV1.connections.delete(key);
+    await closeWithin(() => this.closeConnection(state.connection), 'HANA');
+  }
+
+  private dropLostConnection(connectionKey: string, connection: HanaConnection, error: unknown): void {
+    if (!isConnectionLostError(error) || HanaV1.connections.get(connectionKey)?.connection !== connection) {
+      return;
     }
+
+    console.warn('Lost the HANA connection:', error);
+    HanaV1.connections.delete(connectionKey);
+    void closeWithin(() => this.closeConnection(connection), 'HANA');
+  }
+
+  private toSeconds(milliseconds: number): number {
+    return Math.max(1, Math.ceil(milliseconds / 1000));
   }
 
   async executeQuery(
@@ -61,14 +113,74 @@ class HanaV1 {
     params: HanaParameterList = [],
     connectionKey?: string
   ): Promise<QueryRows> {
-    const state = HanaV1.connections.get(this.getConnectionKey(connectionKey));
+    const key = this.getConnectionKey(connectionKey);
+    const state = HanaV1.connections.get(key);
     if (!state) {
       throw new Error('Not connected to HANA.');
     }
 
     try {
-      const result = await new Promise<HANAStatementRow[]>((resolve, reject) => {
-        const statement = state.connection.prepare(query);
+      const { rows } = await this.runStatement(state.connection, query, params);
+      return rows;
+    } catch (error: unknown) {
+      console.error('Error executing query:', error);
+      this.dropLostConnection(key, state.connection, error);
+      throw error;
+    }
+  }
+
+  async executeQueryWithColumns(
+    query: string,
+    params: HanaParameterList = [],
+    connectionKey?: string
+  ): Promise<QueryRowsWithColumns> {
+    const key = this.getConnectionKey(connectionKey);
+    const state = HanaV1.connections.get(key);
+    if (!state) {
+      throw new Error('Not connected to HANA.');
+    }
+
+    try {
+      return await this.runStatement(state.connection, query, params);
+    } catch (error: unknown) {
+      console.error('Error executing query:', error);
+      this.dropLostConnection(key, state.connection, error);
+      throw error;
+    }
+  }
+
+  /**
+   * `prepare` and `exec` both reach the server. The synchronous overloads block
+   * the event loop for the whole round trip, which freezes the Electron window
+   * on slow links, so only the callback based overloads are used here.
+   */
+  private prepareStatement(connection: HanaConnection, query: string): Promise<HanaStatement> {
+    return new Promise((resolve, reject) => {
+      connection.prepare(query, (error: Error, statement?: HanaStatement) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        if (!statement) {
+          reject(new Error('HANA did not return a prepared statement.'));
+          return;
+        }
+
+        resolve(statement);
+      });
+    });
+  }
+
+  private async runStatement(
+    connection: HanaConnection,
+    query: string,
+    params: HanaParameterList
+  ): Promise<QueryRowsWithColumns> {
+    const statement = await this.prepareStatement(connection, query);
+
+    try {
+      const rows = await new Promise<HANAStatementRow[]>((resolve, reject) => {
         statement.exec<HANAStatementRow[]>(
           params,
           (error: Error, results?: HANAStatementRow[]) => {
@@ -82,44 +194,24 @@ class HanaV1 {
         );
       });
 
-      return result as QueryRows;
-    } catch (error: unknown) {
-      console.error('Error executing query:', error);
-      throw error;
+      return {
+        rows: rows as QueryRows,
+        columns: this.readStatementColumns(statement)
+      };
+    } finally {
+      this.dropStatement(statement);
     }
   }
 
-  async executeQueryWithColumns(
-    query: string,
-    params: HanaParameterList = [],
-    connectionKey?: string
-  ): Promise<QueryRowsWithColumns> {
-    const state = HanaV1.connections.get(this.getConnectionKey(connectionKey));
-    if (!state) {
-      throw new Error('Not connected to HANA.');
-    }
-
+  private dropStatement(statement: HanaStatement): void {
     try {
-      return await new Promise<QueryRowsWithColumns>((resolve, reject) => {
-        const statement = state.connection.prepare(query);
-        statement.exec<HANAStatementRow[]>(
-          params,
-          (error: Error, results?: HANAStatementRow[]) => {
-            if (error) {
-              reject(error);
-              return;
-            }
-
-            resolve({
-              rows: (results ?? []) as QueryRows,
-              columns: this.readStatementColumns(statement)
-            });
-          }
-        );
+      statement.drop((error?: Error) => {
+        if (error) {
+          console.warn('Unable to release a HANA prepared statement.', error);
+        }
       });
     } catch (error: unknown) {
-      console.error('Error executing query:', error);
-      throw error;
+      console.warn('Unable to release a HANA prepared statement.', error);
     }
   }
 

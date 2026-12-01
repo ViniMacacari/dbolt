@@ -17,29 +17,65 @@ export class RunQueryService {
   queryLines: number | null = null
   queryColumns: string[] = []
 
-  async runSQL(sql: string, lines: number | null = null, dbContext: any = null): Promise<any> {
+  async runSQL(
+    sql: string,
+    lines: number | null = null,
+    dbContext: any = null,
+    signal?: AbortSignal
+  ): Promise<any> {
     const selectedContext = dbContext || this.dbSchemas.getSelectedSchemaDB()
     const db = await this.connectionContext.ensureContext(selectedContext)
 
     try {
-      return await this.executeSQL(db, sql, lines)
+      return await this.executeSQL(db, sql, lines, signal)
     } catch (error: any) {
-      if (!this.connectionContext.isConnectionError(error)) {
+      if (signal?.aborted || !this.connectionContext.isConnectionError(error)) {
         throw error
       }
 
       this.connectionContext.forgetContext(db.connectionKey)
       const reconnectedDb = await this.connectionContext.ensureContext(db, true)
-      return await this.executeSQL(reconnectedDb, sql, lines)
+      return await this.executeSQL(reconnectedDb, sql, lines, signal)
     }
   }
 
-  private async executeSQL(db: any, sql: string, lines: number | null): Promise<any> {
-    const response: any = await this.IAPI.post(`/api/${db.sgbd}/${db.version}/query`, {
+  async runReadOnlySQL(
+    sql: string,
+    maxRows: number,
+    dbContext: any = null,
+    signal?: AbortSignal
+  ): Promise<Array<Record<string, unknown>>> {
+    const selectedContext = dbContext || this.dbSchemas.getSelectedSchemaDB()
+    const db = await this.connectionContext.ensureContext(selectedContext)
+
+    try {
+      return await this.executeReadOnlySQL(db, sql, maxRows, signal)
+    } catch (error: any) {
+      if (signal?.aborted || !this.connectionContext.isConnectionError(error)) {
+        throw error
+      }
+
+      this.connectionContext.forgetContext(db.connectionKey)
+      const reconnectedDb = await this.connectionContext.ensureContext(db, true)
+      return await this.executeReadOnlySQL(reconnectedDb, sql, maxRows, signal)
+    }
+  }
+
+  private async executeSQL(
+    db: any,
+    sql: string,
+    lines: number | null,
+    signal?: AbortSignal
+  ): Promise<any> {
+    const url = `/api/${db.sgbd}/${db.version}/query`
+    const body = {
       sql,
       maxLines: lines,
       connectionKey: db.connectionKey
-    })
+    }
+    const response: any = signal
+      ? await this.IAPI.postWithSignal(url, body, signal)
+      : await this.IAPI.post(url, body)
 
     this.queryLines = response.totalRows
     this.queryColumns = response.columns || []
@@ -54,6 +90,35 @@ export class RunQueryService {
     } else {
       throw new Error('Invalid data response.')
     }
+  }
+
+  private async executeReadOnlySQL(
+    db: any,
+    sql: string,
+    maxRows: number,
+    signal?: AbortSignal
+  ): Promise<Array<Record<string, unknown>>> {
+    const request = {
+      context: {
+        connectionName: db.name,
+        sgbd: db.sgbd,
+        version: db.version,
+        database: db.database,
+        schema: db.schema,
+        connectionKey: db.connectionKey
+      },
+      sql,
+      maxRows
+    }
+    const response: any = signal
+      ? await this.IAPI.postWithSignal('/api/ai-assistant/readonly/query', request, signal)
+      : await this.IAPI.post('/api/ai-assistant/readonly/query', request)
+
+    if (!response?.success || !Array.isArray(response?.data?.rows)) {
+      throw new Error(response?.error || response?.message || 'Invalid read-only query response.')
+    }
+
+    return response.data.rows
   }
 
   getQueryLines(): number | null {

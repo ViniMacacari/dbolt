@@ -1,17 +1,20 @@
 import { Component, Renderer2, Input, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { AppLanguageService } from '../../../services/language/app-language.service'
+import { ButtonComponent } from '../../elements/button/button.component'
 
 @Component({
   selector: 'app-loading',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ButtonComponent],
   templateUrl: './loading.component.html',
   styleUrl: './loading.component.scss'
 })
 export class LoadingComponent implements OnInit, OnDestroy {
   static instance: LoadingComponent | null = null
+  static readonly dismissAfterSeconds = 8
   isLoading = false
+  canDismiss = false
   seconds = 0
   minutes = 0
   @Input() global = false
@@ -30,6 +33,18 @@ export class LoadingComponent implements OnInit, OnDestroy {
     return this.language.translate('loading.default')
   }
 
+  get dismissLabel(): string {
+    return this.language.translate('loading.dismiss')
+  }
+
+  get dismissHint(): string {
+    return this.language.translate('loading.dismissHint')
+  }
+
+  get elapsedLabel(): string {
+    return `${this.minutes}:${String(this.seconds).padStart(2, '0')}`
+  }
+
   ngOnInit(): void {
     if (this.global || !LoadingComponent.instance) {
       LoadingComponent.instance = this
@@ -43,6 +58,7 @@ export class LoadingComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (LoadingComponent.instance === this) {
       LoadingComponent.instance = null
+      LoadingComponent.stopTimer()
     }
   }
 
@@ -54,21 +70,8 @@ export class LoadingComponent implements OnInit, OnDestroy {
 
     LoadingComponent.activeRequests += 1
 
-    if (LoadingComponent.activeRequests === 1) {
-      if (LoadingComponent.interval) {
-        clearInterval(LoadingComponent.interval)
-      }
-
-      instance.seconds = 0
-      instance.minutes = 0
-      LoadingComponent.startTime = Date.now()
-
-      LoadingComponent.interval = setInterval(() => {
-        const elapsedTime = Math.floor((Date.now() - LoadingComponent.startTime) / 1000)
-        instance.minutes = Math.floor(elapsedTime / 60)
-        instance.seconds = elapsedTime % 60
-        instance.cdr.detectChanges()
-      }, 1000)
+    if (!instance.isLoading) {
+      LoadingComponent.startTimer(instance)
     }
 
     instance.isLoading = true
@@ -89,16 +92,47 @@ export class LoadingComponent implements OnInit, OnDestroy {
       return
     }
 
+    instance.close()
+  }
+
+  dismiss(): void {
+    LoadingComponent.activeRequests = 0
+    this.close()
+  }
+
+  private close(): void {
+    LoadingComponent.stopTimer()
+
+    this.isLoading = false
+    this.canDismiss = false
+    this.message = this.defaultMessage
+    this.seconds = 0
+    this.minutes = 0
+    this.renderer.removeStyle(document.body, 'overflow')
+    this.cdr.detectChanges()
+  }
+
+  private static startTimer(instance: LoadingComponent): void {
+    LoadingComponent.stopTimer()
+
+    instance.seconds = 0
+    instance.minutes = 0
+    instance.canDismiss = false
+    LoadingComponent.startTime = Date.now()
+
+    LoadingComponent.interval = setInterval(() => {
+      const elapsedTime = Math.floor((Date.now() - LoadingComponent.startTime) / 1000)
+      instance.minutes = Math.floor(elapsedTime / 60)
+      instance.seconds = elapsedTime % 60
+      instance.canDismiss = elapsedTime >= LoadingComponent.dismissAfterSeconds
+      instance.cdr.detectChanges()
+    }, 1000)
+  }
+
+  private static stopTimer(): void {
     if (LoadingComponent.interval) {
       clearInterval(LoadingComponent.interval)
       LoadingComponent.interval = null
     }
-
-    instance.isLoading = false
-    instance.message = instance.defaultMessage
-    instance.seconds = 0
-    instance.minutes = 0
-    instance.renderer.removeStyle(document.body, 'overflow')
-    instance.cdr.detectChanges()
   }
 }

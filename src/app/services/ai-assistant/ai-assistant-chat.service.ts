@@ -24,7 +24,9 @@ export class AiAssistantChatService {
     readonlyContext?: AiReadonlyDatabaseToolContext,
     currentSql?: string,
     autoApplyCurrentSql: boolean = false,
-    onProgress?: (stage: AiAssistantProgressStage) => void
+    onProgress?: (stage: AiAssistantProgressStage) => void,
+    signal?: AbortSignal,
+    databaseMemory?: { use: boolean, scope: unknown }
   ): Promise<AiAssistantChatResponse> {
     let result: AiAssistantChatResponse | undefined
 
@@ -33,6 +35,8 @@ export class AiAssistantChatService {
       readonlyContext,
       currentSql,
       autoApplyCurrentSql,
+      useDatabaseMemory: databaseMemory ? databaseMemory.use : true,
+      databaseMemoryScope: databaseMemory?.scope,
       appLanguage: this.language.getCurrentLanguage()
     }, (event) => {
       if (event.type === 'progress') {
@@ -45,7 +49,7 @@ export class AiAssistantChatService {
       }
 
       result = event.data
-    })
+    }, signal)
 
     if (!result) {
       throw new Error('The AI response ended before returning a result.')

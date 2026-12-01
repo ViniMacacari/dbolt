@@ -152,22 +152,8 @@ app-table-info,
     }
 }
 
-.ddl-panel {
-    background-color: var(--dbolt-1b1b1b);
-    border: 1px solid var(--dbolt-363535);
-    border-radius: 10px;
-    color: var(--dbolt-e8eaed);
-    padding: 14px;
-    overflow: auto;
-
-    pre {
-        color: var(--dbolt-e8eaed);
-        font-family: Consolas, 'Courier New', monospace;
-        font-size: .86em;
-        margin: 0;
-        user-select: text;
-        white-space: pre;
-    }
+.table-info-panel .ddl-viewer-hidden {
+    display: none;
 }
 
 .metadata-status {

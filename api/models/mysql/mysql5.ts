@@ -13,6 +13,13 @@ import type {
   QueryRowsWithColumns
 } from '../../types.js';
 import { normalizeColumnNames } from '../../utils/query-columns.js';
+import {
+  DB_CONNECT_TIMEOUT_MS,
+  DB_CLOSE_TIMEOUT_MS,
+  DB_KEEP_ALIVE_DELAY_MS,
+  closeWithin,
+  watchConnectionFailures
+} from '../../utils/database-runtime.js';
 
 type MySqlConnectionInput = DatabaseConnectionConfig | MySqlConnectionOptions;
 
@@ -40,17 +47,39 @@ class MySQLV1 {
           ? config.port
           : config.port !== undefined
             ? Number.parseInt(String(config.port), 10)
-            : undefined
+            : undefined,
+      connectTimeout: DB_CONNECT_TIMEOUT_MS,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: DB_KEEP_ALIVE_DELAY_MS
     };
 
     try {
       const connection = await mysql.createConnection(normalizedConfig);
+
+      watchConnectionFailures(connection, 'MySQL', () => {
+        this.dropLostConnection(key, connection);
+      });
+
       MySQLV1.connections.set(key, { connection, config: normalizedConfig });
       console.log('Connected to MySQL successfully');
       return connection;
     } catch (error: unknown) {
       console.error('Error connecting to MySQL:', error);
       throw error;
+    }
+  }
+
+  private dropLostConnection(connectionKey: string, connection: MySqlConnection): void {
+    if (MySQLV1.connections.get(connectionKey)?.connection === connection) {
+      MySQLV1.connections.delete(connectionKey);
+    }
+  }
+
+  private destroyQuietly(connection: MySqlConnection): void {
+    try {
+      connection.destroy();
+    } catch (error: unknown) {
+      console.warn('Could not release the MySQL connection:', error);
     }
   }
 
@@ -63,15 +92,9 @@ class MySQLV1 {
       return;
     }
 
-    try {
-      await state.connection.end();
-      console.log('Disconnected from MySQL successfully');
-    } catch (error: unknown) {
-      console.error('Error disconnecting from MySQL:', error);
-      throw error;
-    } finally {
-      MySQLV1.connections.delete(key);
-    }
+    MySQLV1.connections.delete(key);
+    await closeWithin(() => state.connection.end(), 'MySQL', DB_CLOSE_TIMEOUT_MS)
+      .finally(() => this.destroyQuietly(state.connection));
   }
 
   async executeQuery(

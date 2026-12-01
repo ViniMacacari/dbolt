@@ -5,7 +5,13 @@
         (sidebarStatusChange)="onSidebarStatusChange($event)" (dbInfoRequested)="onDbInfoRequested($event)"
         (selectedSchemaChanged)="onSelectedSchemaChanged($event)"
         (settingsRequested)="onSettingsRequested()" (sqlScriptRequested)="onSqlScriptRequested($event)"
-        (contextConnectionRequested)="onContextConnectionRequested($event)"></app-sidebar>
+        (contextConnectionRequested)="onContextConnectionRequested($event)"
+        (databaseMemoryRequested)="onDatabaseMemoryRequested($event)"></app-sidebar>
+
+    <app-database-memory-chat *ngIf="databaseMemoryScope" [scope]="databaseMemoryScope"
+        [readonlyContext]="databaseMemoryReadonlyContext"
+        [contextError]="databaseMemoryContextError"
+        (closed)="closeDatabaseMemory()"></app-database-memory-chat>
     <app-ai-assistant-panel *ngIf="aiAssistantMounted" class="workspace-ai-assistant"
         [class.active]="aiAssistantOpen" [attr.aria-hidden]="!aiAssistantOpen"
         [attr.inert]="!aiAssistantOpen ? '' : null" [selectedSchemaDB]="selectedSchemaDB"
@@ -179,9 +185,13 @@
                     [class.workspace-tab-closing]="tab.closing && isActiveSqlTab(tab)"
                     [class.workspace-tab-switching]="tab.switching && isActiveSqlTab(tab)"
                     [style.--workspace-tab-switch-offset]="tab.switchOffset || null"
-                    [hidden]="!isActiveSqlTab(tab)" [active]="isActiveSqlTab(tab)" [sqlContent]="tab.info?.sql || ''"
+                    [class.workspace-tab-inactive]="!isActiveSqlTab(tab)"
+                    [attr.aria-hidden]="isActiveSqlTab(tab) ? null : 'true'"
+                    [attr.inert]="isActiveSqlTab(tab) ? null : ''"
+                    [active]="isActiveSqlTab(tab)" [sqlContent]="tab.info?.sql || ''"
                     [widthTable]="widthTable" [tabInfo]="tab" (sqlContentChange)="onSqlContentChange($event, tab)"
                     (savedName)="onSavedQuery($event, tab)" (savedQuery)="onExistingSavedQuery($event)"
+                    (newFileRequested)="onHistoryFileRequested($event)"
                     (objectInfoRequested)="onSqlObjectInfoRequested($event)"
                     (objectSummaryRequested)="onSqlObjectSummaryRequested($event)">
                 </app-code-editor>

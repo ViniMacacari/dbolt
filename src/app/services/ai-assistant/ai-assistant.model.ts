@@ -41,6 +41,7 @@ export interface AiChatMessage {
   content: string
   createdAt: string
   error?: boolean
+  thinkingSeconds?: number
 }
 
 export interface AiAssistantConversation {
@@ -61,6 +62,7 @@ export interface AiChatInputSubmit {
   allowDatabaseContext: boolean
   includeCurrentSql: boolean
   autoApplyCurrentSql?: boolean
+  useDatabaseKnowledge?: boolean
 }
 
 export interface AiAssistantApiMessage {
