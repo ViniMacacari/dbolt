@@ -121,7 +121,7 @@ export class SqlCodeFormatterService {
       formatted = this.uppercaseKeywords(formatted)
     }
 
-    formatted = this.layout.format(formatted, resolvedOptions)
+    formatted = this.layout.format(formatted, resolvedOptions, protectedSql.values)
 
     return this.restoreProtectedValues(formatted, protectedSql.values)
   }
@@ -155,7 +155,10 @@ export class SqlCodeFormatterService {
 
       if (current === '-' && next === '-') {
         const endIndex = this.findLineEnd(sql, index + 2)
-        result += `${this.createPlaceholder(values, sql.slice(index, endIndex), 'line-comment')}__DBOLT_SQL_LINE_BREAK__`
+        const lineStart = sql.lastIndexOf('\n', index - 1) + 1
+        const standalone = !sql.slice(lineStart, index).trim()
+        const leadingBreak = standalone ? '__DBOLT_SQL_LINE_BREAK__' : ''
+        result += `${leadingBreak}${this.createPlaceholder(values, sql.slice(index, endIndex), 'line-comment')}__DBOLT_SQL_LINE_BREAK__`
         index = endIndex - 1
         continue
       }
@@ -251,7 +254,7 @@ export class SqlCodeFormatterService {
       .replace(/\s*([,;])\s*/g, '$1 ')
       .replace(/\s*\(\s*/g, '(')
       .replace(/\s*\)/g, ')')
-      .replace(/\s*([=<>!]+)\s*/g, ' $1 ')
+      .replace(/\s*(:=|\|\||[=<>!]+)\s*/g, ' $1 ')
       .replace(/\s+/g, ' ')
       .replace(/__DBOLT_SQL_LINE_BREAK__/g, '\n')
       .trim()
