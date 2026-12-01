@@ -53,7 +53,8 @@ SELECT
     END AS status
 FROM
     sales.orders o
-    JOIN sales.payments p ON p.order_id = o.id
+    JOIN sales.payments p
+        ON p.order_id = o.id
         AND p.installment_id = o.installment_id
 WHERE
     o.type = 13
@@ -91,7 +92,8 @@ WHERE
     id = 1
     AND customer_id = 20;
 
-DELETE FROM orders
+DELETE FROM
+    orders
 WHERE
     id = 2
     AND status = 'canceled';`)
@@ -113,11 +115,17 @@ WHERE
       end;
     `
 
-    expect(formatter.format(sql, { indentSize: 4 })).toBe(`CREATE PROCEDURE process_orders(IN customer_id int) LANGUAGE SQLSCRIPT AS
+    expect(formatter.format(sql, { indentSize: 4 })).toBe(`CREATE PROCEDURE process_orders (
+    IN customer_id int
+)
+LANGUAGE SQLSCRIPT
+AS
 BEGIN
     DECLARE total_count int;
     SELECT
-        COUNT(*) INTO total_count
+        COUNT(*)
+    INTO
+        total_count
     FROM
         orders
     WHERE
@@ -140,7 +148,8 @@ BEGIN
             'none'
         );
     END IF;
-    DELETE FROM queue
+    DELETE FROM
+        queue
     WHERE
         customer_id = :customer_id;
 END;`)
@@ -155,7 +164,7 @@ FROM
     sample_table -- source used by the query`)
   })
 
-  it('nests JOIN clauses inside FROM and keeps the first ON condition on the JOIN line', () => {
+  it('nests JOIN clauses inside FROM and places ON conditions on their own line', () => {
     const sql = `
       select *
       from base_table b
@@ -167,9 +176,100 @@ FROM
     *
 FROM
     base_table b
-    JOIN related_table_one r1 ON b.id = r1.base_id
+    JOIN related_table_one r1
+        ON b.id = r1.base_id
         AND b.version = r1.base_version
-    LEFT JOIN related_table_two r2 ON b.id = r2.base_id`)
+    LEFT JOIN related_table_two r2
+        ON b.id = r2.base_id`)
+  })
+
+  it('separates common table expressions and formats their GROUP BY and aggregate expressions', () => {
+    const sql = `
+      with "Totals" as (select t."Owner", SUM(t."Amount" - t."Paid") as "Open",
+      SUM(case when t."DueAt" < current_date then t."Amount" - t."Paid" else 0 end) as "Late"
+      from "Entries" t group by t."Owner", t."Kind"),
+      "Ranked" as (select r.* from "Totals" r)
+      select r."Owner" from "Ranked" r;
+    `
+    const formatted = formatter.format(sql, { indentSize: 4 })
+
+    expect(formatted).toBe(`WITH "Totals" AS (
+    SELECT
+        t."Owner",
+        SUM(
+            t."Amount" - t."Paid"
+        ) AS "Open",
+        SUM(
+            CASE
+                WHEN t."DueAt" < CURRENT_DATE
+                    THEN t."Amount" - t."Paid"
+                ELSE 0
+            END
+        ) AS "Late"
+    FROM
+        "Entries" t
+    GROUP BY
+        t."Owner",
+        t."Kind"
+),
+
+"Ranked" AS (
+    SELECT
+        r.*
+    FROM
+        "Totals" r
+)
+
+SELECT
+    r."Owner"
+FROM
+    "Ranked" r;`)
+    expect(formatter.format(formatted, { indentSize: 4 })).toBe(formatted)
+  })
+
+  it('breaks window specifications, long select functions and select-list subqueries', () => {
+    const sql = `
+      select DENSE_RANK() over (partition by s.region order by s.total desc) as position,
+      coalesce(s.total, 0) as total,
+      ROUND(coalesce(s.total / NULLIF(s.region_total, 0), 0) * 100, 2) as share,
+      DAYS_BETWEEN(s.last_sale_at, current_date) as idle_days,
+      case when DAYS_BETWEEN(s.last_sale_at, current_date) > 90 then 'idle' else 'active' end as status,
+      (select count(*) from quotes q where q.store_id = s.id) as open_quotes
+      from stores s
+    `
+
+    expect(formatter.format(sql, { indentSize: 4 })).toBe(`SELECT
+    DENSE_RANK() OVER (
+        PARTITION BY s.region
+        ORDER BY s.total DESC
+    ) AS position,
+    COALESCE(s.total, 0) AS total,
+    ROUND(
+        COALESCE(
+            s.total / NULLIF(s.region_total, 0),
+            0
+        ) * 100,
+        2
+    ) AS share,
+    DAYS_BETWEEN(
+        s.last_sale_at,
+        CURRENT_DATE
+    ) AS idle_days,
+    CASE
+        WHEN DAYS_BETWEEN(s.last_sale_at, CURRENT_DATE) > 90
+            THEN 'idle'
+        ELSE 'active'
+    END AS status,
+    (
+        SELECT
+            COUNT(*)
+        FROM
+            quotes q
+        WHERE
+            q.store_id = s.id
+    ) AS open_quotes
+FROM
+    stores s`)
   })
 
   it('places each ORDER BY field on an indented line', () => {
