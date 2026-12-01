@@ -178,6 +178,7 @@ export class ConnectionContextService {
       user: connection.user,
       password: connection.password,
       serviceName: connection.serviceName,
+      databasePath: connection.databasePath,
       connectionKey: context.connectionKey
     })
 

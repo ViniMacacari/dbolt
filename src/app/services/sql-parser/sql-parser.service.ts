@@ -48,7 +48,7 @@ export class SqlParserService {
   resolveDatabase(context?: any, hanaAnsiMode = false): SqlParserDatabase {
     const database = String(context?.sgbd || context?.database || '').toLowerCase()
 
-    if (database === 'postgres' || database === 'oracle' || (database === 'hana' && hanaAnsiMode)) return 'postgresql'
+    if (database === 'postgres' || database === 'oracle' || database === 'firebird' || (database === 'hana' && hanaAnsiMode)) return 'postgresql'
     if (database === 'sqlite') return 'sqlite'
     if (database === 'mysql' || database === 'mariadb') return 'mysql'
 

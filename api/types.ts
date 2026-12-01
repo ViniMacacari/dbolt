@@ -1,6 +1,6 @@
 import type { ISqlType } from 'mssql';
 
-export type SupportedDatabase = 'Hana' | 'Postgres' | 'MySQL' | 'MariaDB' | 'SqlServer' | 'SQLite' | 'Oracle';
+export type SupportedDatabase = 'Hana' | 'Postgres' | 'MySQL' | 'MariaDB' | 'SqlServer' | 'SQLite' | 'Oracle' | 'Firebird';
 export type ConnectionStatus = 'connected' | 'disconnected';
 export type NumericLike = number | `${number}`;
 
@@ -61,11 +61,16 @@ export interface OracleConnectionConfig extends DatabaseConnectionConfig {
   serviceName?: string;
 }
 
+export interface FirebirdConnectionConfig extends DatabaseConnectionConfig {
+  databasePath?: string;
+}
+
 export type GenericConnectionConfig =
   | DatabaseConnectionConfig
   | SqlServerConnectionConfig
   | HanaConnectionConfig
-  | OracleConnectionConfig;
+  | OracleConnectionConfig
+  | FirebirdConnectionConfig;
 
 export interface SavedConnectionInput extends DatabaseConnectionConfig {
   name: string;
@@ -75,6 +80,7 @@ export interface SavedConnectionInput extends DatabaseConnectionConfig {
   defaultDatabase?: string;
   defaultSchema?: string;
   serviceName?: string;
+  databasePath?: string;
 }
 
 export interface SavedConnection extends SavedConnectionInput {

@@ -1841,7 +1841,7 @@ export class TableQueryComponent implements AfterViewInit, OnDestroy {
     return resultFields.find((meta) => this.sameIdentifier(meta.resultField, field)) || null
   }
 
-  private toOracleTimestampLiteral(value: any): string {
+  private toTimestampLiteral(value: any, sgbd: 'Oracle' | 'Firebird'): string {
     const date = value instanceof Date ? value : new Date(String(value))
     if (Number.isNaN(date.getTime())) {
       return `'${String(value).replace(/'/g, "''")}'`
@@ -1851,7 +1851,9 @@ export class TableQueryComponent implements AfterViewInit, OnDestroy {
     const formatted = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
       `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`
 
-    return `TO_TIMESTAMP('${formatted}', 'YYYY-MM-DD HH24:MI:SS.FF3')`
+    return sgbd === 'Oracle'
+      ? `TO_TIMESTAMP('${formatted}', 'YYYY-MM-DD HH24:MI:SS.FF3')`
+      : `CAST('${formatted}' AS TIMESTAMP)`
   }
 
   private toSqlLiteral(value: any, meta: EditableColumnMeta): string {
@@ -1861,8 +1863,8 @@ export class TableQueryComponent implements AfterViewInit, OnDestroy {
       return String(value)
     }
 
-    if (meta.kind === 'date' && this.dbContext?.sgbd === 'Oracle') {
-      return this.toOracleTimestampLiteral(value)
+    if (meta.kind === 'date' && (this.dbContext?.sgbd === 'Oracle' || this.dbContext?.sgbd === 'Firebird')) {
+      return this.toTimestampLiteral(value, this.dbContext.sgbd)
     }
 
     if (meta.kind === 'boolean') {

@@ -15,6 +15,7 @@ export interface SavedConnection {
   defaultDatabase?: string
   defaultSchema?: string
   serviceName?: string
+  databasePath?: string
 }
 
 export type NewConnection = Omit<SavedConnection, 'id'>

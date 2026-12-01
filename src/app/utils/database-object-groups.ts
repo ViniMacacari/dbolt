@@ -51,7 +51,8 @@ const ENGINE_OBJECT_GROUPS: Record<string, DatabaseObjectGroup[]> = {
   mariadb: ['tables', 'views', 'procedures', 'functions', 'triggers', 'events', 'sequences', 'indexes'],
   sqlserver: ['tables', 'views', 'procedures', 'functions', 'triggers', 'sequences', 'synonyms', 'types', 'indexes'],
   sqlite: ['tables', 'views', 'triggers', 'indexes'],
-  oracle: ['tables', 'views', 'materializedViews', 'procedures', 'functions', 'packages', 'triggers', 'sequences', 'synonyms', 'types', 'indexes']
+  oracle: ['tables', 'views', 'materializedViews', 'procedures', 'functions', 'packages', 'triggers', 'sequences', 'synonyms', 'types', 'indexes'],
+  firebird: ['tables', 'views', 'procedures', 'functions', 'packages', 'triggers', 'sequences', 'types', 'indexes']
 }
 
 const DEFAULT_OBJECT_GROUPS: DatabaseObjectGroup[] = ['tables', 'views', 'procedures', 'indexes']

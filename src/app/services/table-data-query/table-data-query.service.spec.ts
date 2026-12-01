@@ -35,6 +35,14 @@ describe('TableDataQueryService', () => {
     expect(sql).toBe("select * from `orders` where date(`created_at`) = '2024-05-10'")
   })
 
+  it('uses a bounded varchar cast for Firebird text filters', () => {
+    const sql = service.buildSelectSql('CUSTOMERS', {
+      NAME: { filterType: 'text', type: 'startsWith', filter: 'Ann' }
+    }, { sgbd: 'Firebird' })
+
+    expect(sql).toBe("select * from \"CUSTOMERS\" where lower(cast(\"NAME\" as varchar(8191))) like 'ann%' escape '!'")
+  })
+
   it('uses MySQL quoting and text conversion for MariaDB', () => {
     const sql = service.buildSelectSql('customers', {
       name: { filterType: 'text', type: 'equals', filter: 'Ann' }

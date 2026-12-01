@@ -664,7 +664,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
         port: connection.port,
         user: connection.user,
         password: connection.password,
-        serviceName: connection.serviceName
+        serviceName: connection.serviceName,
+        databasePath: connection.databasePath
       })
 
       await this.disconnectDatabases(connection)

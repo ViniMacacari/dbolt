@@ -1,3 +1,4 @@
+import FirebirdV1 from '../../models/firebird/firebird-v1.js';
 import HanaV1 from '../../models/hana/hana-v1.js';
 import MySQLV1 from '../../models/mysql/mysql5.js';
 import OracleV1 from '../../models/oracle/oracle-v1.js';
@@ -8,6 +9,7 @@ import SQLServerV1 from '../../models/sqlserver/v2008.js';
 import type {
   DatabaseConnectionConfig,
   DatabaseVersionResult,
+  FirebirdConnectionConfig,
   HanaConnectionConfig,
   OracleConnectionConfig,
   QueryRows,
@@ -68,6 +70,12 @@ class DatabaseVersionService {
       `SELECT VERSION_FULL AS "version" FROM PRODUCT_COMPONENT_VERSION WHERE PRODUCT LIKE 'Oracle%' AND ROWNUM = 1`,
       `SELECT VERSION AS "version" FROM PRODUCT_COMPONENT_VERSION WHERE PRODUCT LIKE 'Oracle%' AND ROWNUM = 1`,
       'SELECT BANNER AS "version" FROM V$VERSION WHERE ROWNUM = 1'
+    ]);
+  }
+
+  async firebird(config: FirebirdConnectionConfig): Promise<DatabaseVersionResult> {
+    return this.fetchVersion(new FirebirdV1(), config, [
+      `SELECT RDB$GET_CONTEXT('SYSTEM', 'ENGINE_VERSION') AS "version" FROM RDB$DATABASE`
     ]);
   }
 
