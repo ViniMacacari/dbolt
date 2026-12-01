@@ -128,6 +128,7 @@ export class ApplicationMenuComponent implements OnInit, OnDestroy {
   ]
 
   appVersion: string = ''
+  isBetaBuild: boolean = false
 
   openMenuId: string | null = null
   windowState: WindowState = {
@@ -148,7 +149,9 @@ export class ApplicationMenuComponent implements OnInit, OnDestroy {
   ) { }
 
   async ngOnInit(): Promise<void> {
-    this.appVersion = await this.appInfo.getAppInfo()
+    const appDetails = await this.appInfo.getAppDetails()
+    this.appVersion = appDetails.version
+    this.isBetaBuild = appDetails.channel === 'beta'
 
     if (!this.isElectron || !window.dboltWindow) {
       return
