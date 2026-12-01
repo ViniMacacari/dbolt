@@ -69,7 +69,7 @@ describe('InputListComponent', () => {
     expect(input.value).toBe('');
   });
 
-  it('keeps hovered options stable and selectable when the list input is recreated', () => {
+  it('keeps hovered options stable and selectable when the list input is recreated', async () => {
     const options = [
       { id: 1, name: 'First option' },
       { id: 2, name: 'Second option' }
@@ -95,6 +95,8 @@ describe('InputListComponent', () => {
 
     expect(emitted).toHaveBeenCalledWith(jasmine.objectContaining({ id: 2 }));
     expect(input.value).toBe('Second option');
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.dropdown-list')).toBeNull();
   });
 });
