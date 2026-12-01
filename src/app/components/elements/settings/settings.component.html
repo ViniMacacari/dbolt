@@ -47,7 +47,7 @@
             <h2>{{ settingsTitle }}</h2>
         </div>
 
-        <div class="settings-stack" *ngIf="activeTab === 'query'">
+        <div class="settings-stack" *ngIf="activeTab === 'query'" @fadeIn>
             <div class="settings-card">
                 <div>
                     <h3>{{ t('settings.query.defaultRows.title') }}</h3>
@@ -58,7 +58,7 @@
                     <label for="default-query-rows">{{ t('settings.query.defaultRows.field') }}</label>
                     <input id="default-query-rows" type="number" min="1" step="1" [value]="defaultQueryRows"
                         (input)="onDefaultRowsInput($event)">
-                    <small *ngIf="savedMessage">{{ savedMessage }}</small>
+                    <small *ngIf="savedMessage" @fadeInOut>{{ savedMessage }}</small>
                 </div>
             </div>
 
@@ -72,7 +72,7 @@
                     <label for="connection-expiration-minutes">{{ t('settings.query.expiration.field') }}</label>
                     <input id="connection-expiration-minutes" type="number" min="1" step="1"
                         [value]="connectionExpirationMinutes" (input)="onConnectionExpirationInput($event)">
-                    <small *ngIf="expirationSavedMessage">{{ expirationSavedMessage }}</small>
+                    <small *ngIf="expirationSavedMessage" @fadeInOut>{{ expirationSavedMessage }}</small>
                 </div>
             </div>
 
@@ -89,7 +89,7 @@
                             (change)="onSqlSyntaxValidationChange($event)">
                         <span></span>
                     </label>
-                    <small *ngIf="syntaxValidationSavedMessage">{{ syntaxValidationSavedMessage }}</small>
+                    <small *ngIf="syntaxValidationSavedMessage" @fadeInOut>{{ syntaxValidationSavedMessage }}</small>
                 </div>
             </div>
 
@@ -163,21 +163,21 @@
                     </div>
 
                     <div class="formatter-actions">
-                        <small *ngIf="formatterSavedMessage">{{ formatterSavedMessage }}</small>
+                        <small *ngIf="formatterSavedMessage" @fadeInOut>{{ formatterSavedMessage }}</small>
                     </div>
                 </div>
             </div>
 
         </div>
 
-        <div class="settings-stack ai-settings-stack" *ngIf="activeTab === 'ai'">
+        <div class="settings-stack ai-settings-stack" *ngIf="activeTab === 'ai'" @fadeIn>
             <div class="ai-settings-command-bar">
                 <div class="ai-settings-command-copy">
                     <strong>{{ t('settings.ai.saveBar.title') }}</strong>
-                    <span *ngIf="aiSettingsSaving && !aiSettingsError">{{ t('settings.ai.saving') }}</span>
-                    <span *ngIf="!aiSettingsSaving && !aiSettingsMessage && !aiSettingsError">{{ t('settings.ai.saveBar.description') }}</span>
-                    <small class="settings-error" *ngIf="aiSettingsError">{{ aiSettingsError }}</small>
-                    <small class="ai-settings-success" *ngIf="aiSettingsMessage">{{ aiSettingsMessage }}</small>
+                    <span *ngIf="aiSettingsSaving && !aiSettingsError" @fadeIn>{{ t('settings.ai.saving') }}</span>
+                    <span *ngIf="!aiSettingsSaving && !aiSettingsMessage && !aiSettingsError" @fadeIn>{{ t('settings.ai.saveBar.description') }}</span>
+                    <small class="settings-error" *ngIf="aiSettingsError" @fadeIn>{{ aiSettingsError }}</small>
+                    <small class="ai-settings-success" *ngIf="aiSettingsMessage" @fadeIn>{{ aiSettingsMessage }}</small>
                 </div>
             </div>
 
@@ -198,10 +198,10 @@
 
                     <div class="ai-field">
                         <label>{{ t('settings.ai.model') }}</label>
-                        <input *ngIf="aiProvider === 'openrouter'" class="input-list-style-input" type="text"
+                        <input *ngIf="aiProvider === 'openrouter'" @fadeIn class="input-list-style-input" type="text"
                             [value]="aiModel" [placeholder]="t('settings.ai.openRouterModelPlaceholder')"
                             (input)="onAiModelInput($event)">
-                        <app-input-list *ngIf="aiProvider !== 'openrouter'" [list]="aiModelOptions"
+                        <app-input-list *ngIf="aiProvider !== 'openrouter'" @fadeIn [list]="aiModelOptions"
                             [displayKey]="'label'" [valueKey]="'value'" [selectedValue]="aiModel" [width]="'100%'"
                             [placeholder]="aiOpenAiOAuthLoadingModels ? t('settings.ai.oauth.loadingModels') : t('settings.ai.model')"
                             [disabled]="aiProvider === 'openai-oauth' && (!aiOpenAiOAuthConnected || aiOpenAiOAuthLoadingModels)"
@@ -210,7 +210,7 @@
                     </div>
                 </div>
 
-                <label class="ai-toggle" for="ai-custom-endpoint" *ngIf="aiProvider === 'openai'">
+                <label class="ai-toggle" for="ai-custom-endpoint" *ngIf="aiProvider === 'openai'" @expandCollapse>
                     <span>{{ t('settings.ai.customEndpoint') }}</span>
                     <span class="toggle-control compact-toggle">
                         <input id="ai-custom-endpoint" type="checkbox" [checked]="aiCustomEndpointEnabled"
@@ -219,7 +219,7 @@
                     </span>
                 </label>
 
-                <div class="ai-field" *ngIf="aiProvider === 'openai' && aiCustomEndpointEnabled">
+                <div class="ai-field" *ngIf="aiProvider === 'openai' && aiCustomEndpointEnabled" @expandCollapse>
                     <label for="ai-base-url">{{ t('settings.ai.endpoint') }}</label>
                     <input id="ai-base-url" type="text" [value]="aiBaseUrl" (input)="onAiBaseUrlInput($event)">
                 </div>
@@ -238,11 +238,11 @@
                         <span>{{ aiOpenAiOAuthConnected ? t('settings.ai.oauth.connectedDescription') : t('settings.ai.oauth.description') }}</span>
                         <small>{{ t('settings.ai.oauth.unofficial') }}</small>
                     </div>
-                    <app-button *ngIf="!aiOpenAiOAuthConnected" [compact]="true"
+                    <app-button *ngIf="!aiOpenAiOAuthConnected" @fadeIn [compact]="true"
                         [disabled]="aiOpenAiOAuthSigningIn" (pressed)="connectOpenAiOAuth()">
                         {{ aiOpenAiOAuthSigningIn ? t('settings.ai.oauth.waiting') : t('settings.ai.oauth.signIn') }}
                     </app-button>
-                    <app-button *ngIf="aiOpenAiOAuthConnected" variant="danger" [compact]="true"
+                    <app-button *ngIf="aiOpenAiOAuthConnected" @fadeIn variant="danger" [compact]="true"
                         [disabled]="aiOpenAiOAuthSigningIn" (pressed)="disconnectOpenAiOAuth()">
                         {{ t('settings.ai.oauth.disconnect') }}
                     </app-button>
@@ -265,7 +265,7 @@
                                 (input)="onAiApiKeyInput(field.provider, $event)">
                         </div>
 
-                        <button type="button" class="ai-remove-key" *ngIf="hasAiApiKeyForProvider(field.provider)"
+                        <button type="button" class="ai-remove-key" *ngIf="hasAiApiKeyForProvider(field.provider)" @fadeIn
                             [disabled]="aiSettingsSaving || aiSettingsLoading || aiRemovingApiKey !== null"
                             (click)="removeAiApiKey(field.provider)">
                             {{ aiRemovingApiKey === field.provider ? t('settings.ai.apiKeys.removing') : t('settings.ai.apiKeys.clear') }}
@@ -343,7 +343,7 @@
 
         </div>
 
-        <div class="settings-stack" *ngIf="activeTab === 'highlight'">
+        <div class="settings-stack" *ngIf="activeTab === 'highlight'" @fadeIn>
             <div class="settings-card">
                 <div>
                     <h3>{{ t('settings.highlight.theme.title') }}</h3>
@@ -357,7 +357,7 @@
                         [placeholder]="t('settings.highlight.theme.placeholder')"
                         (itemSelected)="onSqlHighlightModeSelected($event)">
                     </app-input-list>
-                    <small *ngIf="highlightSavedMessage">{{ highlightSavedMessage }}</small>
+                    <small *ngIf="highlightSavedMessage" @fadeInOut>{{ highlightSavedMessage }}</small>
                 </div>
             </div>
 
@@ -374,11 +374,11 @@
                             (change)="onSqlChangeHighlightsChange($event)">
                         <span></span>
                     </label>
-                    <small *ngIf="sqlChangeHighlightsSavedMessage">{{ sqlChangeHighlightsSavedMessage }}</small>
+                    <small *ngIf="sqlChangeHighlightsSavedMessage" @fadeInOut>{{ sqlChangeHighlightsSavedMessage }}</small>
                 </div>
             </div>
 
-            <div class="settings-card" *ngIf="isCustomSqlHighlight">
+            <div class="settings-card" *ngIf="isCustomSqlHighlight" @expandCollapse>
                 <div>
                     <h3>{{ t('settings.highlight.custom.title') }}</h3>
                     <p>{{ t('settings.highlight.custom.description') }}</p>
@@ -394,12 +394,12 @@
                                 (input)="onSqlHighlightColorInput(field.key, $event)">
                         </label>
                     </div>
-                    <small *ngIf="highlightSavedMessage">{{ highlightSavedMessage }}</small>
+                    <small *ngIf="highlightSavedMessage" @fadeInOut>{{ highlightSavedMessage }}</small>
                 </div>
             </div>
         </div>
 
-        <div class="settings-stack" *ngIf="activeTab === 'language'">
+        <div class="settings-stack" *ngIf="activeTab === 'language'" @fadeIn>
             <div class="settings-card">
                 <div>
                     <h3>{{ t('settings.language.cardTitle') }}</h3>
@@ -413,12 +413,12 @@
                         [placeholder]="t('settings.language.placeholder')"
                         (itemSelected)="onAppLanguageSelected($event)">
                     </app-input-list>
-                    <small *ngIf="languageSavedMessage">{{ languageSavedMessage }}</small>
+                    <small *ngIf="languageSavedMessage" @fadeInOut>{{ languageSavedMessage }}</small>
                 </div>
             </div>
         </div>
 
-        <div class="settings-stack" *ngIf="activeTab === 'appearance'">
+        <div class="settings-stack" *ngIf="activeTab === 'appearance'" @fadeIn>
             <div class="settings-card">
                 <div>
                     <h3>{{ t('settings.appearance.theme.title') }}</h3>
@@ -432,12 +432,12 @@
                         [placeholder]="t('settings.appearance.theme.placeholder')"
                         (itemSelected)="onAppThemeSelected($event)">
                     </app-input-list>
-                    <small *ngIf="themeSavedMessage">{{ themeSavedMessage }}</small>
+                    <small *ngIf="themeSavedMessage" @fadeInOut>{{ themeSavedMessage }}</small>
                 </div>
             </div>
         </div>
 
-        <div class="settings-stack" *ngIf="activeTab === 'autocomplete'">
+        <div class="settings-stack" *ngIf="activeTab === 'autocomplete'" @fadeIn>
             <div class="settings-card">
                 <div>
                     <h3>{{ t('settings.autocomplete.table.title') }}</h3>
@@ -450,7 +450,7 @@
                             (change)="onTableAutocompleteChange($event)">
                         <span></span>
                     </label>
-                    <small *ngIf="tableAutocompleteSavedMessage">{{ tableAutocompleteSavedMessage }}</small>
+                    <small *ngIf="tableAutocompleteSavedMessage" @fadeInOut>{{ tableAutocompleteSavedMessage }}</small>
                 </div>
             </div>
 
@@ -467,7 +467,7 @@
                         [placeholder]="t('settings.autocomplete.matchMode.placeholder')"
                         (itemSelected)="onTableAutocompleteMatchModeSelected($event)">
                     </app-input-list>
-                    <small *ngIf="tableMatchModeSavedMessage">{{ tableMatchModeSavedMessage }}</small>
+                    <small *ngIf="tableMatchModeSavedMessage" @fadeInOut>{{ tableMatchModeSavedMessage }}</small>
                 </div>
             </div>
 
@@ -483,7 +483,7 @@
                             (change)="onColumnAutocompleteChange($event)">
                         <span></span>
                     </label>
-                    <small *ngIf="columnAutocompleteSavedMessage">{{ columnAutocompleteSavedMessage }}</small>
+                    <small *ngIf="columnAutocompleteSavedMessage" @fadeInOut>{{ columnAutocompleteSavedMessage }}</small>
                 </div>
             </div>
 
@@ -500,14 +500,14 @@
                             (change)="onAutoQuoteCapitalizedColumnsChange($event)">
                         <span></span>
                     </label>
-                    <small *ngIf="autoQuoteCapitalizedColumnsSavedMessage">
+                    <small *ngIf="autoQuoteCapitalizedColumnsSavedMessage" @fadeInOut>
                         {{ autoQuoteCapitalizedColumnsSavedMessage }}
                     </small>
                 </div>
             </div>
         </div>
 
-        <div class="settings-card connections-settings-card" *ngIf="activeTab === 'connections'">
+        <div class="settings-card connections-settings-card" *ngIf="activeTab === 'connections'" @fadeIn>
             <div class="connection-settings-main">
                 <h3>{{ t('settings.connections.defaultTarget.title') }}</h3>
                 <p>{{ t('settings.connections.defaultTarget.description') }}</p>
@@ -521,21 +521,21 @@
                     </app-input-list>
                 </div>
 
-                <div class="current-target" *ngIf="selectedConnection">
+                <div class="current-target" *ngIf="selectedConnection" @expandCollapse>
                     <span>{{ t('settings.connections.currentDefault') }}</span>
                     <strong>{{ currentDefaultTarget }}</strong>
                 </div>
 
-                <div class="connection-target-actions" *ngIf="selectedConnection">
+                <div class="connection-target-actions" *ngIf="selectedConnection" @expandCollapse>
                     <button type="button" (click)="loadConnectionTargets()">{{ t('settings.actions.loadOptions') }}</button>
                     <button type="button" class="secondary" (click)="clearConnectionTarget()">{{ t('settings.actions.clear') }}</button>
-                    <small *ngIf="connectionMessage">{{ connectionMessage }}</small>
+                    <small *ngIf="connectionMessage" @fadeInOut>{{ connectionMessage }}</small>
                 </div>
 
-                <p class="settings-error" *ngIf="connectionError">{{ connectionError }}</p>
+                <p class="settings-error" *ngIf="connectionError" @slideInOut>{{ connectionError }}</p>
 
-                <div class="target-inputs" *ngIf="selectedConnection && targetOptionsLoaded">
-                    <div *ngIf="requiresDefaultDatabase">
+                <div class="target-inputs" *ngIf="selectedConnection && targetOptionsLoaded" @expandCollapse>
+                    <div *ngIf="requiresDefaultDatabase" @fadeIn>
                         <p class="setting-label">{{ t('settings.connections.defaultDatabase') }}</p>
                         <app-input-list [list]="defaultDatabaseList" [displayKey]="'name'" [valueKey]="'name'"
                             [selectedValue]="selectedDefaultDatabase" [width]="'100%'"
@@ -544,7 +544,7 @@
                         </app-input-list>
                     </div>
 
-                    <div *ngIf="requiresDefaultSchema">
+                    <div *ngIf="requiresDefaultSchema" @fadeIn>
                         <p class="setting-label">{{ t('settings.connections.defaultSchema') }}</p>
                         <app-input-list [list]="defaultSchemaList" [displayKey]="'name'" [valueKey]="'name'"
                             [selectedValue]="selectedDefaultSchema" [width]="'100%'"
