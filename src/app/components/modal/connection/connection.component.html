@@ -45,6 +45,8 @@
                 </div>
                 <input *ngIf="isOracle" [(ngModel)]="connectionConfig.serviceName" type="text" class="input-page"
                     [placeholder]="t('connection.serviceNamePlaceholder')" />
+                <input *ngIf="isFirebird" [(ngModel)]="connectionConfig.databasePath" type="text" class="input-page"
+                    [placeholder]="t('connection.databasePathPlaceholder')" />
                 <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.user" type="text" class="input-page"
                     [placeholder]="t('connection.userPlaceholder')" />
                 <div class="d-flex w-100 gap-2">
