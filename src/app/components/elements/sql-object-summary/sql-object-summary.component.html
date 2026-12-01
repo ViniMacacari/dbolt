@@ -31,7 +31,7 @@
         </app-button>
     </nav>
 
-    <section class="summary-columns" *ngIf="activeView === 'columns'">
+    <section class="summary-columns" *ngIf="activeView === 'columns'" @fadeIn>
         <div class="summary-filter">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="7"></circle>
@@ -39,16 +39,16 @@
             </svg>
             <input type="text" [value]="filterText" [placeholder]="t('sqlObjectSummary.filterColumns')"
                 (input)="onFilterInput($event)">
-            <button type="button" *ngIf="filterText" [title]="t('sqlObjectSummary.clearFilter')"
+            <button type="button" *ngIf="filterText" @fadeInOut [title]="t('sqlObjectSummary.clearFilter')"
                 [attr.aria-label]="t('sqlObjectSummary.clearFilter')" (click)="clearFilter()">×</button>
         </div>
 
-        <div class="summary-count" *ngIf="!loadingColumns && !columnsError">
+        <div class="summary-count" *ngIf="!loadingColumns && !columnsError" @fadeIn>
             {{ t('sqlObjectSummary.columnCount', { count: filteredRowCount }) }}
         </div>
 
-        <p class="summary-status" *ngIf="loadingColumns">{{ t('sqlObjectSummary.loadingColumns') }}</p>
-        <p class="summary-status error" *ngIf="columnsError">{{ columnsError }}</p>
+        <p class="summary-status" *ngIf="loadingColumns" @fadeIn>{{ t('sqlObjectSummary.loadingColumns') }}</p>
+        <p class="summary-status error" *ngIf="columnsError" @fadeIn>{{ columnsError }}</p>
 
         <ag-grid-angular *ngIf="!loadingColumns && !columnsError && rows.length" class="summary-grid"
             [rowData]="rows" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
@@ -57,14 +57,14 @@
             [suppressColumnVirtualisation]="false" (gridReady)="onGridReady($event)">
         </ag-grid-angular>
 
-        <p class="summary-status" *ngIf="!loadingColumns && !columnsError && rows.length === 0">
+        <p class="summary-status" *ngIf="!loadingColumns && !columnsError && rows.length === 0" @fadeIn>
             {{ t('sqlObjectSummary.noColumns') }}
         </p>
     </section>
 
-    <section class="summary-ddl" *ngIf="activeView === 'ddl'">
-        <p class="summary-status" *ngIf="loadingDdl">{{ t('sqlObjectSummary.loadingDdl') }}</p>
-        <p class="summary-status error" *ngIf="ddlError">{{ ddlError }}</p>
-        <pre *ngIf="!loadingDdl && !ddlError">{{ ddl || t('sqlObjectSummary.noDdl') }}</pre>
+    <section class="summary-ddl" *ngIf="activeView === 'ddl'" @fadeIn>
+        <p class="summary-status" *ngIf="loadingDdl" @fadeIn>{{ t('sqlObjectSummary.loadingDdl') }}</p>
+        <p class="summary-status error" *ngIf="ddlError" @fadeIn>{{ ddlError }}</p>
+        <pre *ngIf="!loadingDdl && !ddlError" @fadeIn>{{ ddl || t('sqlObjectSummary.noDdl') }}</pre>
     </section>
 </aside>
