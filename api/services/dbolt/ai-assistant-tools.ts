@@ -350,6 +350,10 @@ class AiAssistantToolsService {
       guidance.push('For SAP HANA, quote table and column identifiers with double quotes using exact metadata case, for example "OrderId". Unquoted mixed-case identifiers are uppercased by HANA.');
     }
 
+    if (toolCall.name === 'runReadonlyQuery' && String(context.sgbd || '').toLowerCase() === 'oracle') {
+      guidance.push('For Oracle, use FETCH FIRST n ROWS ONLY instead of LIMIT or TOP, and quote mixed-case identifiers with double quotes using exact metadata case. Unquoted identifiers are uppercased by Oracle.');
+    }
+
     return [
       `Error while running ${toolCall.name}: ${message}`,
       ...guidance

@@ -67,6 +67,18 @@ class Databases {
           }
         ],
         active: true
+      },
+      {
+        id: 6,
+        database: 'Oracle',
+        versions: [
+          {
+            name: 'global-version',
+            service: 'oracle-v1',
+            date: '2026-12-01'
+          }
+        ],
+        active: true
       }
     ];
   }

@@ -1150,7 +1150,7 @@ export class DatabaseManagerComponent implements OnDestroy {
   private supportsSchemas(context: any): boolean {
     const engine = String(context?.sgbd || context?.database || '').toLowerCase()
 
-    return ['hana', 'postgres', 'postgresql', 'sqlserver'].includes(engine)
+    return ['hana', 'postgres', 'postgresql', 'sqlserver', 'oracle'].includes(engine)
   }
 
   onDiagramRequested(event: any): void {

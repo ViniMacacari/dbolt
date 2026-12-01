@@ -115,8 +115,8 @@ export class TableDataQueryService {
   private buildDateExpression(column: string, model: any, dbContext: any): string {
     const type = String(model.type || 'equals')
     const dateColumn = this.dateComparableExpression(column, dbContext)
-    const value = this.dateLiteral(model.dateFrom || model.filter)
-    const valueTo = this.dateLiteral(model.dateTo || model.filterTo)
+    const value = this.dateLiteral(model.dateFrom || model.filter, dbContext)
+    const valueTo = this.dateLiteral(model.dateTo || model.filterTo, dbContext)
 
     if (type === 'blank') return `${column} is null`
     if (type === 'notBlank') return `${column} is not null`
@@ -174,6 +174,7 @@ export class TableDataQueryService {
     if (sgbd === 'sqlite') return `lower(cast(${column} as text))`
     if (sgbd === 'sqlserver') return `lower(cast(${column} as nvarchar(max)))`
     if (sgbd === 'hana') return `lower(cast(${column} as nvarchar(5000)))`
+    if (sgbd === 'oracle') return `lower(to_char(${column}))`
     if (sgbd === 'postgres' || sgbd === 'postgresql') return `cast(${column} as text)`
 
     return `lower(cast(${column} as varchar(5000)))`
@@ -188,6 +189,7 @@ export class TableDataQueryService {
     const sgbd = String(dbContext?.sgbd || '').toLowerCase()
 
     if (sgbd === 'mysql' || sgbd === 'sqlite') return `date(${column})`
+    if (sgbd === 'oracle') return `trunc(${column})`
 
     return `cast(${column} as date)`
   }
@@ -237,8 +239,11 @@ export class TableDataQueryService {
     return Number.isFinite(numberValue) ? String(numberValue) : ''
   }
 
-  private dateLiteral(value: any): string {
+  private dateLiteral(value: any, dbContext: any = null): string {
     const dateValue = String(value || '').trim()
-    return dateValue ? this.quoteString(dateValue.slice(0, 10)) : ''
+    if (!dateValue) return ''
+
+    const literal = this.quoteString(dateValue.slice(0, 10))
+    return String(dbContext?.sgbd || '').toLowerCase() === 'oracle' ? `date ${literal}` : literal
   }
 }

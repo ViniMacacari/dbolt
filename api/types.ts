@@ -1,6 +1,6 @@
 import type { ISqlType } from 'mssql';
 
-export type SupportedDatabase = 'Hana' | 'Postgres' | 'MySQL' | 'SqlServer' | 'SQLite';
+export type SupportedDatabase = 'Hana' | 'Postgres' | 'MySQL' | 'SqlServer' | 'SQLite' | 'Oracle';
 export type ConnectionStatus = 'connected' | 'disconnected';
 export type NumericLike = number | `${number}`;
 
@@ -57,10 +57,15 @@ export interface HanaConnectionConfig extends DatabaseConnectionConfig {
   [key: string]: unknown;
 }
 
+export interface OracleConnectionConfig extends DatabaseConnectionConfig {
+  serviceName?: string;
+}
+
 export type GenericConnectionConfig =
   | DatabaseConnectionConfig
   | SqlServerConnectionConfig
-  | HanaConnectionConfig;
+  | HanaConnectionConfig
+  | OracleConnectionConfig;
 
 export interface SavedConnectionInput extends DatabaseConnectionConfig {
   name: string;
@@ -69,6 +74,7 @@ export interface SavedConnectionInput extends DatabaseConnectionConfig {
   databaseVersion?: string;
   defaultDatabase?: string;
   defaultSchema?: string;
+  serviceName?: string;
 }
 
 export interface SavedConnection extends SavedConnectionInput {
@@ -137,6 +143,7 @@ export type DatabaseObjectType =
   | 'materialized_view'
   | 'procedure'
   | 'function'
+  | 'package'
   | 'trigger'
   | 'event'
   | 'sequence'
@@ -168,6 +175,7 @@ export interface GroupedDatabaseObjects {
   materializedViews: DatabaseObject[];
   procedures: DatabaseObject[];
   functions: DatabaseObject[];
+  packages: DatabaseObject[];
   triggers: DatabaseObject[];
   sequences: DatabaseObject[];
   synonyms: DatabaseObject[];

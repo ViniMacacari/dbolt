@@ -35,7 +35,8 @@ export class ConnectionComponent {
     host: '',
     port: null,
     user: '',
-    password: ''
+    password: '',
+    serviceName: ''
   }
   connections: any = []
 
@@ -75,6 +76,10 @@ export class ConnectionComponent {
     return this.sgbd === 'SQLite'
   }
 
+  get isOracle(): boolean {
+    return this.sgbd === 'Oracle'
+  }
+
   set sgbd(value: string) {
     this._sgbd = value
     this.sgbdVersion = ''
@@ -89,7 +94,8 @@ export class ConnectionComponent {
         host: '',
         port: this.isSQLite ? 0 : null,
         user: '',
-        password: ''
+        password: '',
+        serviceName: ''
       }
 
       if (this.sgbdVersion) {
@@ -102,9 +108,10 @@ export class ConnectionComponent {
 
       this.connectionConfig = {
         host: '',
-        port: item['name'].toString() === 'SQLite' ? 0 : null,
+        port: this.getDefaultPort(item['name'].toString()),
         user: '',
-        password: ''
+        password: '',
+        serviceName: ''
       }
 
       this.sgbd = item['name'].toString()
@@ -134,6 +141,12 @@ export class ConnectionComponent {
 
   getHostPlaceholder(): string {
     return this.isSQLite ? this.t('connection.sqlitePathPlaceholder') : this.t('connection.hostPlaceholder')
+  }
+
+  private getDefaultPort(database: string): number | null {
+    if (database === 'SQLite') return 0
+    if (database === 'Oracle') return 1521
+    return null
   }
 
   async testConnection(): Promise<void> {
@@ -218,12 +231,15 @@ export class ConnectionComponent {
     }
   }
 
-  private getConnectionConfigPayload(): { host: string, port: string | number, user: string, password: string } {
+  private getConnectionConfigPayload(): { host: string, port: string | number, user: string, password: string, serviceName?: string } {
+    const serviceName = String(this.connectionConfig.serviceName || '').trim()
+
     return {
       host: this.connectionConfig.host,
       port: this.connectionConfig.port || 0,
       user: this.connectionConfig.user || '',
-      password: this.connectionConfig.password || ''
+      password: this.connectionConfig.password || '',
+      ...(this.isOracle && serviceName ? { serviceName } : {})
     }
   }
 
@@ -243,7 +259,8 @@ export class ConnectionComponent {
       host: connection.host,
       port: connection.port || 0,
       user: connection.user || '',
-      password: connection.password || ''
+      password: connection.password || '',
+      serviceName: connection.serviceName || ''
     }
     const selectedDatabase = this.dataList.find((db: any) => db.name === connection.database)
     this.versionList = selectedDatabase?.versions.map((version: any) => ({

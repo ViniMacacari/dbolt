@@ -563,7 +563,7 @@ export class SqlTableAutocompleteService {
       return true
     }
 
-    if (database === 'hana') {
+    if (database === 'hana' || database === 'oracle') {
       return !/^[A-Z_$#][A-Z0-9_$#]*$/.test(normalizedTableName)
     }
 

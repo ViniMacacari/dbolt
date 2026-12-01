@@ -162,7 +162,8 @@ export class OpenPageComponent {
         host: result.host,
         port: result.port,
         user: result.user,
-        password: result.password
+        password: result.password,
+        serviceName: result.serviceName
       })
 
       if (connectionResult?.success === false) {

@@ -4,6 +4,7 @@ export type DatabaseObjectGroup =
   | 'materializedViews'
   | 'procedures'
   | 'functions'
+  | 'packages'
   | 'triggers'
   | 'sequences'
   | 'synonyms'
@@ -19,6 +20,7 @@ export const DATABASE_OBJECT_GROUPS: DatabaseObjectGroup[] = [
   'materializedViews',
   'procedures',
   'functions',
+  'packages',
   'triggers',
   'sequences',
   'synonyms',
@@ -33,6 +35,7 @@ const GROUP_OBJECT_TYPES: Record<DatabaseObjectGroup, string[]> = {
   materializedViews: ['materialized_view'],
   procedures: ['procedure'],
   functions: ['function'],
+  packages: ['package'],
   triggers: ['trigger'],
   sequences: ['sequence'],
   synonyms: ['synonym'],
@@ -46,7 +49,8 @@ const ENGINE_OBJECT_GROUPS: Record<string, DatabaseObjectGroup[]> = {
   postgres: ['tables', 'views', 'materializedViews', 'procedures', 'functions', 'triggers', 'sequences', 'types', 'indexes'],
   mysql: ['tables', 'views', 'procedures', 'functions', 'triggers', 'events', 'indexes'],
   sqlserver: ['tables', 'views', 'procedures', 'functions', 'triggers', 'sequences', 'synonyms', 'types', 'indexes'],
-  sqlite: ['tables', 'views', 'triggers', 'indexes']
+  sqlite: ['tables', 'views', 'triggers', 'indexes'],
+  oracle: ['tables', 'views', 'materializedViews', 'procedures', 'functions', 'packages', 'triggers', 'sequences', 'synonyms', 'types', 'indexes']
 }
 
 const DEFAULT_OBJECT_GROUPS: DatabaseObjectGroup[] = ['tables', 'views', 'procedures', 'indexes']

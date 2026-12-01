@@ -177,6 +177,7 @@ export class ConnectionContextService {
       port: connection.port,
       user: connection.user,
       password: connection.password,
+      serviceName: connection.serviceName,
       connectionKey: context.connectionKey
     })
 

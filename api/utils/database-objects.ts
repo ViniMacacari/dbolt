@@ -54,6 +54,7 @@ export function groupDatabaseObjects(data: DatabaseObject[]): GroupedDatabaseObj
     materializedViews: data.filter((object) => object.type === 'materialized_view'),
     procedures: data.filter((object) => object.type === 'procedure'),
     functions: data.filter((object) => object.type === 'function'),
+    packages: data.filter((object) => object.type === 'package'),
     triggers: data.filter((object) => object.type === 'trigger'),
     sequences: data.filter((object) => object.type === 'sequence'),
     synonyms: data.filter((object) => object.type === 'synonym'),

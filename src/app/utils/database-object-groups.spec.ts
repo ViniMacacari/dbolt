@@ -13,6 +13,7 @@ describe('database object groups', () => {
     expect(getDatabaseObjectGroup('FUNCTION')).toBe('functions')
     expect(getDatabaseObjectGroup('domain')).toBe('types')
     expect(getDatabaseObjectGroup('event')).toBe('events')
+    expect(getDatabaseObjectGroup('package')).toBe('packages')
     expect(getDatabaseObjectGroup('unknown')).toBeNull()
   })
 
@@ -48,6 +49,8 @@ describe('database object groups', () => {
     expect(getEngineObjectGroups('Postgres')).toContain('materializedViews')
     expect(getEngineObjectGroups('SqlServer')).toContain('synonyms')
     expect(getEngineObjectGroups('Hana')).toContain('sequences')
+    expect(getEngineObjectGroups('Oracle')).toContain('packages')
+    expect(getEngineObjectGroups('Oracle')).not.toContain('events')
   })
 
   it('shows unsupported groups only when they have objects', () => {
@@ -60,6 +63,7 @@ describe('database object groups', () => {
 
   it('validates group names', () => {
     expect(isDatabaseObjectGroup('triggers')).toBeTrue()
-    expect(isDatabaseObjectGroup('packages')).toBeFalse()
+    expect(isDatabaseObjectGroup('packages')).toBeTrue()
+    expect(isDatabaseObjectGroup('jobs')).toBeFalse()
   })
 })

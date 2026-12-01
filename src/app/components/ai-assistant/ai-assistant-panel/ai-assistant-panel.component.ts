@@ -778,7 +778,9 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
       'tsql',
       'mssql',
       'sqlserver',
-      'hana'
+      'hana',
+      'oracle',
+      'plsql'
     ])
     const blocks = String(content || '').matchAll(/```([A-Za-z0-9_-]*)[ \t]*\r?\n([\s\S]*?)```/g)
 

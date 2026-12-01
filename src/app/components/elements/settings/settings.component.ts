@@ -513,7 +513,7 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get requiresDefaultSchema(): boolean {
-    return ['Hana', 'Postgres', 'SqlServer'].includes(this.selectedConnection?.database || '')
+    return ['Hana', 'Postgres', 'SqlServer', 'Oracle'].includes(this.selectedConnection?.database || '')
   }
 
   get currentDefaultTarget(): string {
@@ -756,6 +756,7 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
           port: this.selectedConnection.port,
           user: this.selectedConnection.user,
           password: this.selectedConnection.password,
+          serviceName: this.selectedConnection.serviceName,
           connectionKey
         }
       )

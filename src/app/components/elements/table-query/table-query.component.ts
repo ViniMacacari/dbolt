@@ -1795,6 +1795,11 @@ export class TableQueryComponent implements AfterViewInit, OnDestroy {
       .filter(Boolean) as Array<{ column: string, value: string }>
 
     if (columns.length === 0) {
+      const firstColumn = Array.from(this.resultColumnsByField.values())[0]
+      if (this.dbContext?.sgbd === 'Oracle' && firstColumn) {
+        return `INSERT INTO ${tableName} (${this.quoteIdentifier(firstColumn.name)}) VALUES (DEFAULT)`
+      }
+
       return this.dbContext?.sgbd === 'MySQL'
         ? `INSERT INTO ${tableName} () VALUES ()`
         : `INSERT INTO ${tableName} DEFAULT VALUES`
@@ -1836,6 +1841,19 @@ export class TableQueryComponent implements AfterViewInit, OnDestroy {
     return resultFields.find((meta) => this.sameIdentifier(meta.resultField, field)) || null
   }
 
+  private toOracleTimestampLiteral(value: any): string {
+    const date = value instanceof Date ? value : new Date(String(value))
+    if (Number.isNaN(date.getTime())) {
+      return `'${String(value).replace(/'/g, "''")}'`
+    }
+
+    const pad = (part: number, size = 2) => String(part).padStart(size, '0')
+    const formatted = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+      `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`
+
+    return `TO_TIMESTAMP('${formatted}', 'YYYY-MM-DD HH24:MI:SS.FF3')`
+  }
+
   private toSqlLiteral(value: any, meta: EditableColumnMeta): string {
     if (value === null || value === undefined) return 'NULL'
 
@@ -1843,8 +1861,12 @@ export class TableQueryComponent implements AfterViewInit, OnDestroy {
       return String(value)
     }
 
+    if (meta.kind === 'date' && this.dbContext?.sgbd === 'Oracle') {
+      return this.toOracleTimestampLiteral(value)
+    }
+
     if (meta.kind === 'boolean') {
-      if (this.dbContext?.sgbd === 'SqlServer') {
+      if (this.dbContext?.sgbd === 'SqlServer' || this.dbContext?.sgbd === 'Oracle') {
         return value ? '1' : '0'
       }
 
