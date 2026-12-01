@@ -1,21 +1,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+export type AppReleaseChannel = 'stable' | 'beta';
+
 export interface AppInfo {
   name: string;
   productName: string;
   version: string;
+  channel: AppReleaseChannel;
 }
 
 class AppInfoService {
   private readonly fallbackInfo: AppInfo = {
     name: 'dbolt',
     productName: 'DBolt Database Manager',
-    version: '0.0.0'
+    version: '0.0.0',
+    channel: 'stable'
   };
 
   getAppInfo(): AppInfo {
     return this.readGeneratedAppInfo() ?? this.readRootPackageInfo() ?? this.fallbackInfo;
+  }
+
+  isBeta(): boolean {
+    return this.getAppInfo().channel === 'beta';
   }
 
   private readGeneratedAppInfo(): AppInfo | null {
@@ -34,7 +42,8 @@ class AppInfoService {
     return {
       name: typeof packageInfo['name'] === 'string' ? packageInfo['name'] : this.fallbackInfo.name,
       productName: this.getProductName(packageInfo),
-      version: packageInfo['version']
+      version: packageInfo['version'],
+      channel: 'stable'
     };
   }
 
@@ -53,7 +62,8 @@ class AppInfoService {
     return {
       name: appInfo['name'],
       productName: appInfo['productName'],
-      version: appInfo['version']
+      version: appInfo['version'],
+      channel: appInfo['channel'] === 'beta' ? 'beta' : 'stable'
     };
   }
 
