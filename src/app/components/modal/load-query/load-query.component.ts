@@ -17,13 +17,15 @@ import {
 } from '../../../services/query-compare-target/query-compare-target.service'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { DatabaseLogoService } from '../../../services/database-logo/database-logo.service'
+import { expandCollapse, fadeIn, listStagger } from '../../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-load-query',
   standalone: true,
   imports: [CommonModule, FormsModule, ToastComponent, InputListComponent, YesNoModalComponent],
   templateUrl: './load-query.component.html',
-  styleUrl: './load-query.component.scss'
+  styleUrl: './load-query.component.scss',
+  animations: [expandCollapse, fadeIn, listStagger]
 })
 export class LoadQueryComponent {
   @Output() close = new EventEmitter<void>()
@@ -45,6 +47,7 @@ export class LoadQueryComponent {
   showDeleteConfirm: boolean = false
   pendingDeleteQuery: SavedQuery | null = null
   currentFolderPath: string = ''
+  viewRevision: number = 0
   view: QueryLibraryView = {
     folders: [],
     queries: [],
@@ -104,6 +107,7 @@ export class LoadQueryComponent {
       searchAcrossFolders: isQuerySearchActive
     })
     this.queries = this.view.queries
+    this.viewRevision++
   }
 
   async loadQuery(query: SavedQuery): Promise<void> {
