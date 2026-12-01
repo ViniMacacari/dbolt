@@ -79,6 +79,18 @@ class Databases {
           }
         ],
         active: true
+      },
+      {
+        id: 7,
+        database: 'MariaDB',
+        versions: [
+          {
+            name: 'global-version',
+            service: 'mariadb-v1',
+            date: '2026-12-01'
+          }
+        ],
+        active: true
       }
     ];
   }
