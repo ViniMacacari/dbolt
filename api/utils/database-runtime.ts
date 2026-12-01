@@ -77,6 +77,10 @@ const CONNECTION_LOST_PATTERNS = [
   'ora-03113',
   'ora-03114',
   'ora-03135',
+  'connection lost to database',
+  'error reading data from the connection',
+  'error writing data to the connection',
+  'connection shutdown',
   '-10807',
   '-10709',
   '-10108'
