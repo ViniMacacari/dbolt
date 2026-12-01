@@ -1,0 +1,26 @@
+<div class="app-modal-backdrop" [class.closing]="closing" (mousedown)="onBackdropMouseDown($event)">
+    <div class="app-modal" [ngClass]="'app-modal-' + size" role="dialog" aria-modal="true"
+        [attr.aria-label]="title || null">
+
+        <header class="app-modal-header" *ngIf="hasHeader">
+            <div class="app-modal-heading">
+                <p *ngIf="kicker">{{ kicker }}</p>
+                <h2 *ngIf="title">{{ title }}</h2>
+                <small *ngIf="subtitle">{{ subtitle }}</small>
+            </div>
+
+            <app-button *ngIf="showClose" iconOnly [title]="closeLabel" [ariaLabel]="closeLabel"
+                (pressed)="close()">
+                <img src="icons/close.png" height="14px" width="14px" alt="">
+            </app-button>
+        </header>
+
+        <div class="app-modal-body">
+            <ng-content></ng-content>
+        </div>
+
+        <footer class="app-modal-footer">
+            <ng-content select="[modal-footer]"></ng-content>
+        </footer>
+    </div>
+</div>
