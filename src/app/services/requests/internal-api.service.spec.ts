@@ -81,4 +81,59 @@ describe('InternalApiService', () => {
       service.postWithSignal('/api/Postgres/v9/query', {}, abortController.signal)
     ).toBeRejectedWith(jasmine.any(DOMException));
   });
+
+  it('reads query rows streamed as newline-delimited chunks', async () => {
+    const encoder = new TextEncoder();
+    const responseBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('{"success":true,"columns":["id"],"totalRows":3,"type":"meta","rowCount":3}\n[{"id":1},{"i'));
+        controller.enqueue(encoder.encode('d":2}]\n[{"id":3}]\n{"type":"end","rowCount":3}\n'));
+        controller.close();
+      }
+    });
+    spyOn(window, 'fetch').and.resolveTo(new Response(responseBody, {
+      status: 200,
+      headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' }
+    }));
+    const metas: Array<Record<string, unknown>> = [];
+
+    const { meta, rows } = await service.postRowStream<Record<string, unknown>>('/api/SQLite/v3/query', {}, {
+      onMeta: (receivedMeta) => metas.push(receivedMeta),
+      transformRow: (row) => ({ ...(row as object), seen: true })
+    });
+
+    expect(meta['totalRows']).toBe(3);
+    expect(metas.length).toBe(1);
+    expect(rows).toEqual([{ id: 1, seen: true }, { id: 2, seen: true }, { id: 3, seen: true }]);
+  });
+
+  it('rejects a streamed query result that ends before all rows arrive', async () => {
+    const encoder = new TextEncoder();
+    const responseBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('{"success":true,"type":"meta","rowCount":2}\n[{"id":1}]\n'));
+        controller.close();
+      }
+    });
+    spyOn(window, 'fetch').and.resolveTo(new Response(responseBody, {
+      status: 200,
+      headers: { 'Content-Type': 'application/x-ndjson' }
+    }));
+
+    await expectAsync(
+      service.postRowStream('/api/SQLite/v3/query', {})
+    ).toBeRejectedWith(jasmine.objectContaining({ success: false }));
+  });
+
+  it('falls back to a plain JSON query response', async () => {
+    spyOn(window, 'fetch').and.resolveTo(new Response(
+      JSON.stringify({ success: true, result: [{ id: 7 }], columns: ['id'], totalRows: 1 }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    ));
+
+    const { meta, rows } = await service.postRowStream<Record<string, unknown>>('/api/SQLite/v3/query', {});
+
+    expect(meta['totalRows']).toBe(1);
+    expect(rows).toEqual([{ id: 7 }]);
+  });
 });
