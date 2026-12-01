@@ -79,11 +79,15 @@
 }
 
 .export-modal-body {
-    display: grid;
-    gap: 18px;
+    box-sizing: border-box;
     min-height: 0;
     overflow: auto;
     padding: 20px 26px;
+}
+
+.export-modal-content {
+    display: grid;
+    gap: 18px;
 }
 
 .export-settings {
