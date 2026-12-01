@@ -25,7 +25,7 @@
         </div>
         <div class="organize">
             <div class="d-flex flex-column w-100 h-100 user-content">
-                <section *ngIf="firstMessage" class="workspace-home">
+                <section *ngIf="firstMessage" class="workspace-home" @fadeIn>
                     <div class="workspace-home-content">
                         <header class="workspace-home-hero">
                             <div class="workspace-home-kicker">
@@ -82,12 +82,13 @@
                                 </button>
                             </div>
 
-                            <div *ngIf="loadingRecentQueries" class="workspace-recents-loading" role="status">
+                            <div *ngIf="loadingRecentQueries" class="workspace-recents-loading" role="status" @fadeIn>
                                 <span class="workspace-loading-dot"></span>
                                 <span>{{ t('workspace.home.loadingRecent') }}</span>
                             </div>
 
-                            <div *ngIf="!loadingRecentQueries && recentQueries.length" class="workspace-recent-grid">
+                            <div *ngIf="!loadingRecentQueries && recentQueries.length" class="workspace-recent-grid"
+                                [@listStagger]="recentQueries.length">
                                 <button type="button" class="workspace-recent-item"
                                     *ngFor="let query of recentQueries; trackBy: trackRecentQuery"
                                     (click)="openRecentQuery(query)">
@@ -108,7 +109,7 @@
                                 </button>
                             </div>
 
-                            <div *ngIf="!loadingRecentQueries && !recentQueries.length" class="workspace-recents-empty">
+                            <div *ngIf="!loadingRecentQueries && !recentQueries.length" class="workspace-recents-empty" @fadeIn>
                                 <img src="icons/folder.png" alt="" height="20px">
                                 <span>{{ t('workspace.home.noRecent') }}</span>
                             </div>
