@@ -1,4 +1,4 @@
-import sql from 'mssql';
+import { loadMssql } from '../../../utils/database-drivers.js';
 
 import SQLServerV1 from '../../../models/sqlserver/v2008.js';
 import { getErrorMessage } from '../../../utils/errors.js';
@@ -51,7 +51,7 @@ class SSSQLServerV1 {
       }
 
       const schemaParameter: SqlServerQueryParameter[] = schemaName
-        ? [{ name: 'schemaName', type: sql.NVarChar, value: schemaName }]
+        ? [{ name: 'schemaName', type: loadMssql().NVarChar, value: schemaName }]
         : [];
 
       if (databaseName) {
