@@ -1,5 +1,6 @@
 import HanaV1 from '../../models/hana/hana-v1.js';
 import MySQLV1 from '../../models/mysql/mysql5.js';
+import OracleV1 from '../../models/oracle/oracle-v1.js';
 import PgV1 from '../../models/postgres/v9.js';
 import SQLiteV3 from '../../models/sqlite/v3.js';
 import SQLServerV1 from '../../models/sqlserver/v2008.js';
@@ -8,6 +9,7 @@ import type {
   DatabaseConnectionConfig,
   DatabaseVersionResult,
   HanaConnectionConfig,
+  OracleConnectionConfig,
   QueryRows,
   QueryRowValue,
   SqlServerConnectionConfig
@@ -52,6 +54,14 @@ class DatabaseVersionService {
     return this.fetchVersion(new HanaV1(), config, [
       'SELECT VERSION AS "version" FROM SYS.M_DATABASE',
       'SELECT VERSION FROM M_DATABASE'
+    ]);
+  }
+
+  async oracle(config: OracleConnectionConfig): Promise<DatabaseVersionResult> {
+    return this.fetchVersion(new OracleV1(), config, [
+      `SELECT VERSION_FULL AS "version" FROM PRODUCT_COMPONENT_VERSION WHERE PRODUCT LIKE 'Oracle%' AND ROWNUM = 1`,
+      `SELECT VERSION AS "version" FROM PRODUCT_COMPONENT_VERSION WHERE PRODUCT LIKE 'Oracle%' AND ROWNUM = 1`,
+      'SELECT BANNER AS "version" FROM V$VERSION WHERE ROWNUM = 1'
     ]);
   }
 
