@@ -639,6 +639,13 @@ export const enTranslations: TranslationCatalog = {
   'procedureInfo.noProcedureContext': 'No procedure context available.',
   'procedureInfo.loadDdlFailed': 'Could not load procedure DDL.',
 
+  'sqlViewer.viewMode': 'DDL display mode',
+  'sqlViewer.formatted': 'Formatted',
+  'sqlViewer.original': 'Original',
+  'sqlViewer.lines': '{count} lines',
+  'sqlViewer.copyAll': 'Copy all',
+  'sqlViewer.copied': 'Copied',
+
   'queryAssistant.select': 'Select',
   'queryAssistant.title': 'Query Assistant',
   'queryAssistant.selectBuilder': 'Select Builder',
