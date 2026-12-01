@@ -36,7 +36,8 @@ export class ConnectionComponent {
     port: null,
     user: '',
     password: '',
-    serviceName: ''
+    serviceName: '',
+    databasePath: ''
   }
   connections: any = []
 
@@ -80,6 +81,10 @@ export class ConnectionComponent {
     return this.sgbd === 'Oracle'
   }
 
+  get isFirebird(): boolean {
+    return this.sgbd === 'Firebird'
+  }
+
   set sgbd(value: string) {
     this._sgbd = value
     this.sgbdVersion = ''
@@ -95,7 +100,8 @@ export class ConnectionComponent {
         port: this.isSQLite ? 0 : null,
         user: '',
         password: '',
-        serviceName: ''
+        serviceName: '',
+        databasePath: ''
       }
 
       if (this.sgbdVersion) {
@@ -111,7 +117,8 @@ export class ConnectionComponent {
         port: this.getDefaultPort(item['name'].toString()),
         user: '',
         password: '',
-        serviceName: ''
+        serviceName: '',
+        databasePath: ''
       }
 
       this.sgbd = item['name'].toString()
@@ -146,6 +153,7 @@ export class ConnectionComponent {
   private getDefaultPort(database: string): number | null {
     if (database === 'SQLite') return 0
     if (database === 'Oracle') return 1521
+    if (database === 'Firebird') return 3050
     return null
   }
 
@@ -231,15 +239,17 @@ export class ConnectionComponent {
     }
   }
 
-  private getConnectionConfigPayload(): { host: string, port: string | number, user: string, password: string, serviceName?: string } {
+  private getConnectionConfigPayload(): { host: string, port: string | number, user: string, password: string, serviceName?: string, databasePath?: string } {
     const serviceName = String(this.connectionConfig.serviceName || '').trim()
+    const databasePath = String(this.connectionConfig.databasePath || '').trim()
 
     return {
       host: this.connectionConfig.host,
       port: this.connectionConfig.port || 0,
       user: this.connectionConfig.user || '',
       password: this.connectionConfig.password || '',
-      ...(this.isOracle && serviceName ? { serviceName } : {})
+      ...(this.isOracle && serviceName ? { serviceName } : {}),
+      ...(this.isFirebird && databasePath ? { databasePath } : {})
     }
   }
 
@@ -260,7 +270,8 @@ export class ConnectionComponent {
       port: connection.port || 0,
       user: connection.user || '',
       password: connection.password || '',
-      serviceName: connection.serviceName || ''
+      serviceName: connection.serviceName || '',
+      databasePath: connection.databasePath || ''
     }
     const selectedDatabase = this.dataList.find((db: any) => db.name === connection.database)
     this.versionList = selectedDatabase?.versions.map((version: any) => ({
