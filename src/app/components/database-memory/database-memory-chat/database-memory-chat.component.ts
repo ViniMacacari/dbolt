@@ -12,6 +12,7 @@ import {
   DatabaseMemoryScope,
   DatabaseMemoryTurn
 } from '../../../services/database-memory/database-memory.model'
+import { fadeIn, fadeInOut, slideInOut } from '../../../animations/dbolt-animations'
 
 const EXIT_ANIMATION_MS = 300
 const CLOSE_ANIMATION_MS = 280
@@ -23,7 +24,8 @@ const COMPOSER_MAX_HEIGHT = 180
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonComponent],
   templateUrl: './database-memory-chat.component.html',
-  styleUrl: './database-memory-chat.component.scss'
+  styleUrl: './database-memory-chat.component.scss',
+  animations: [fadeIn, fadeInOut, slideInOut]
 })
 export class DatabaseMemoryChatComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() scope: DatabaseMemoryScope = {}
