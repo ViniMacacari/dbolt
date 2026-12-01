@@ -700,6 +700,24 @@
     }
 }
 
+.thinking-reasoning {
+    border-top: 1px solid var(--dbolt-303030);
+    color: var(--dbolt-8f8f8f);
+    font-family: 'Nunito';
+    font-size: .7em;
+    font-style: italic;
+    line-height: 1.45;
+    max-height: 168px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    padding: 8px 12px 10px;
+    white-space: pre-wrap;
+}
+
+.live-answer {
+    min-width: 0;
+}
+
 .thinking-progress {
     border-top: 1px solid var(--dbolt-303030);
     display: flex;
