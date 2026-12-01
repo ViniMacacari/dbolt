@@ -232,6 +232,7 @@ export const ptBrTranslations: TranslationCatalog = {
   'connection.portPlaceholder': 'Porta',
   'connection.userPlaceholder': 'Usuário',
   'connection.serviceNamePlaceholder': 'Service name (ex.: ORCLPDB1)',
+  'connection.databasePathPlaceholder': 'Caminho ou alias do banco (ex.: C:/dados/ERP.FDB ou ERP)',
   'connection.passwordPlaceholder': 'Senha',
   'connection.databasePlaceholder': 'Tipo de banco',
   'connection.versionPlaceholder': 'Versão',
