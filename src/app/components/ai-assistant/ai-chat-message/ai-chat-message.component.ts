@@ -289,6 +289,7 @@ export class AiChatMessageComponent implements OnChanges, OnDestroy {
     const sqlLanguages = new Set([
       'sql',
       'mysql',
+      'mariadb',
       'postgres',
       'postgresql',
       'pgsql',
