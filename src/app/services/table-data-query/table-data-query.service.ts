@@ -170,7 +170,7 @@ export class TableDataQueryService {
   private textComparableExpression(column: string, dbContext: any): string {
     const sgbd = String(dbContext?.sgbd || '').toLowerCase()
 
-    if (sgbd === 'mysql') return `lower(cast(${column} as char))`
+    if (sgbd === 'mysql' || sgbd === 'mariadb') return `lower(cast(${column} as char))`
     if (sgbd === 'sqlite') return `lower(cast(${column} as text))`
     if (sgbd === 'sqlserver') return `lower(cast(${column} as nvarchar(max)))`
     if (sgbd === 'hana') return `lower(cast(${column} as nvarchar(5000)))`
@@ -188,7 +188,7 @@ export class TableDataQueryService {
   private dateComparableExpression(column: string, dbContext: any): string {
     const sgbd = String(dbContext?.sgbd || '').toLowerCase()
 
-    if (sgbd === 'mysql' || sgbd === 'sqlite') return `date(${column})`
+    if (sgbd === 'mysql' || sgbd === 'mariadb' || sgbd === 'sqlite') return `date(${column})`
     if (sgbd === 'oracle') return `trunc(${column})`
 
     return `cast(${column} as date)`
@@ -198,7 +198,7 @@ export class TableDataQueryService {
     const value = String(identifier || '')
     const sgbd = String(dbContext?.sgbd || '').toLowerCase()
 
-    if (sgbd === 'mysql') return `\`${value.replace(/`/g, '``')}\``
+    if (sgbd === 'mysql' || sgbd === 'mariadb') return `\`${value.replace(/`/g, '``')}\``
     if (sgbd === 'sqlserver') return `[${value.replace(/]/g, ']]')}]`
 
     return `"${value.replace(/"/g, '""')}"`
