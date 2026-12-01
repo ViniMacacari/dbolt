@@ -6,12 +6,21 @@
     <div class="bubble">
         <div class="message-header">
             <strong class="subtitle-min">{{ authorLabel }}</strong>
-            <span class="message-thinking-time" *ngIf="thinkingTimeLabel">{{ thinkingTimeLabel }}</span>
-            <button type="button" class="copy-message" *ngIf="message.role === 'assistant'" [ngClass]="copyState"
-                [title]="copyLabel" (mousedown)="$event.preventDefault()" (click)="copyMessage($event)">
+            <span class="message-thinking-time" *ngIf="thinkingTimeLabel && !hasReasoning">{{ thinkingTimeLabel }}</span>
+            <button type="button" class="message-thinking-time message-reasoning-toggle" *ngIf="hasReasoning"
+                [class.expanded]="reasoningExpanded" [attr.aria-expanded]="reasoningExpanded"
+                [title]="t('aiAssistant.reasoningTitle')" (click)="toggleReasoning()">
+                <span>{{ reasoningToggleLabel }}</span>
+                <span class="message-reasoning-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="copy-message" *ngIf="message.role === 'assistant' && !streaming"
+                [ngClass]="copyState" [title]="copyLabel" (mousedown)="$event.preventDefault()"
+                (click)="copyMessage($event)">
                 {{ copyLabel }}
             </button>
         </div>
+
+        <div class="message-reasoning" *ngIf="hasReasoning && reasoningExpanded">{{ message.reasoning }}</div>
 
         <div class="message-content text-min" *ngIf="!editing" [innerHTML]="formattedContent"
             (click)="onFormattedContentClick($event)"></div>
