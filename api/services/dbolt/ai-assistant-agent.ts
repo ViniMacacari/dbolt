@@ -519,6 +519,7 @@ class AiAssistantAgentService {
       '',
       'sql',
       'mysql',
+      'mariadb',
       'postgres',
       'postgresql',
       'pgsql',
@@ -620,6 +621,10 @@ class AiAssistantAgentService {
 
     if (normalized === 'mysql') {
       return 'mysql';
+    }
+
+    if (normalized === 'mariadb') {
+      return 'mariadb';
     }
 
     if (normalized === 'hana' || normalized === 'sap hana') {
