@@ -54,6 +54,9 @@ describe('database object groups', () => {
     expect(getEngineObjectGroups('MariaDB')).toContain('sequences')
     expect(getEngineObjectGroups('MariaDB')).toContain('events')
     expect(getEngineObjectGroups('MySQL')).not.toContain('sequences')
+    expect(getEngineObjectGroups('Firebird')).toContain('packages')
+    expect(getEngineObjectGroups('Firebird')).toContain('types')
+    expect(getEngineObjectGroups('Firebird')).not.toContain('synonyms')
   })
 
   it('shows unsupported groups only when they have objects', () => {
