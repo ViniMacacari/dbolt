@@ -1,10 +1,12 @@
 <div class="dropdown-container" [class.disabled]="disabled">
     <input type="text" class="filter-input" [placeholder]="placeholder || t('generic.search')" [value]="searchValue"
         (input)="onSearchInput($event)" (focus)="openDropdown()" [style.width]="width" [disabled]="disabled" />
-    <ul *ngIf="isDropdownOpen" class="dropdown-list">
-        <li *ngFor="let item of filteredList; trackBy: trackByItem" class="dropdown-item"
-            (mousedown)="$event.preventDefault()" (click)="selectItem(item)">
-            {{ item[displayKey] }}
-        </li>
-    </ul>
+    <div *ngIf="isDropdownOpen" class="dropdown-list" @popInOut appSmoothHeight>
+        <ul class="dropdown-options">
+            <li *ngFor="let item of filteredList; trackBy: trackByItem" class="dropdown-item"
+                (mousedown)="$event.preventDefault()" (click)="selectItem(item)">
+                {{ item[displayKey] }}
+            </li>
+        </ul>
+    </div>
 </div>
