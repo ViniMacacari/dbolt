@@ -52,5 +52,8 @@ router.get('/diagram/object/:tableName', (req, res) => {
 router.get('/procedure-ddl/:procedureName', (req, res) => {
   void CPostgresV1.procedureDDL(req, res);
 });
+router.get('/object-ddl/:objectName', (req, res) => {
+  void CPostgresV1.objectDDL(req, res);
+});
 
 export default router;
