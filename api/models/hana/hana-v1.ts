@@ -12,7 +12,14 @@ import type {
   QueryRowsWithColumns
 } from '../../types.js';
 import { normalizeColumnNames } from '../../utils/query-columns.js';
-import { DB_CONNECT_TIMEOUT_MS } from '../../utils/database-runtime.js';
+import {
+  DB_CONNECT_TIMEOUT_MS,
+  DB_KEEP_ALIVE_DELAY_MS,
+  DB_KEEP_ALIVE_INTERVAL_MS,
+  DB_KEEP_ALIVE_PROBES,
+  closeWithin,
+  isConnectionLostError
+} from '../../utils/database-runtime.js';
 
 class HanaV1 {
   private readonly defaultConnectionKey = 'default';
@@ -26,6 +33,9 @@ class HanaV1 {
 
     const normalizedConfig: HanaConnectionConfig = {
       CONNECTTIMEOUT: DB_CONNECT_TIMEOUT_MS,
+      TCPKEEPALIVEIDLE: this.toSeconds(DB_KEEP_ALIVE_DELAY_MS),
+      TCPKEEPALIVEINTERVAL: this.toSeconds(DB_KEEP_ALIVE_INTERVAL_MS),
+      TCPKEEPALIVECOUNT: Math.max(1, DB_KEEP_ALIVE_PROBES),
       ...config
     };
     const connection = hana.createConnection();
@@ -37,7 +47,7 @@ class HanaV1 {
       return connection;
     } catch (error: unknown) {
       console.error('Error connecting to HANA:', error);
-      this.closeConnection(connection).catch(() => undefined);
+      void closeWithin(() => this.closeConnection(connection), 'HANA');
       throw error;
     }
   }
@@ -80,15 +90,22 @@ class HanaV1 {
       return;
     }
 
-    try {
-      await this.closeConnection(state.connection);
-      console.log('Disconnected from HANA successfully');
-    } catch (error: unknown) {
-      console.error('Error disconnecting from HANA:', error);
-      throw error;
-    } finally {
-      HanaV1.connections.delete(key);
+    HanaV1.connections.delete(key);
+    await closeWithin(() => this.closeConnection(state.connection), 'HANA');
+  }
+
+  private dropLostConnection(connectionKey: string, connection: HanaConnection, error: unknown): void {
+    if (!isConnectionLostError(error) || HanaV1.connections.get(connectionKey)?.connection !== connection) {
+      return;
     }
+
+    console.warn('Lost the HANA connection:', error);
+    HanaV1.connections.delete(connectionKey);
+    void closeWithin(() => this.closeConnection(connection), 'HANA');
+  }
+
+  private toSeconds(milliseconds: number): number {
+    return Math.max(1, Math.ceil(milliseconds / 1000));
   }
 
   async executeQuery(
@@ -96,7 +113,8 @@ class HanaV1 {
     params: HanaParameterList = [],
     connectionKey?: string
   ): Promise<QueryRows> {
-    const state = HanaV1.connections.get(this.getConnectionKey(connectionKey));
+    const key = this.getConnectionKey(connectionKey);
+    const state = HanaV1.connections.get(key);
     if (!state) {
       throw new Error('Not connected to HANA.');
     }
@@ -106,6 +124,7 @@ class HanaV1 {
       return rows;
     } catch (error: unknown) {
       console.error('Error executing query:', error);
+      this.dropLostConnection(key, state.connection, error);
       throw error;
     }
   }
@@ -115,7 +134,8 @@ class HanaV1 {
     params: HanaParameterList = [],
     connectionKey?: string
   ): Promise<QueryRowsWithColumns> {
-    const state = HanaV1.connections.get(this.getConnectionKey(connectionKey));
+    const key = this.getConnectionKey(connectionKey);
+    const state = HanaV1.connections.get(key);
     if (!state) {
       throw new Error('Not connected to HANA.');
     }
@@ -124,6 +144,7 @@ class HanaV1 {
       return await this.runStatement(state.connection, query, params);
     } catch (error: unknown) {
       console.error('Error executing query:', error);
+      this.dropLostConnection(key, state.connection, error);
       throw error;
     }
   }

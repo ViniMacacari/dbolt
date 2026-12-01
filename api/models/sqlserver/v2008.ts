@@ -9,6 +9,7 @@ import {
   DB_CANCEL_TIMEOUT_MS,
   DB_CONNECT_TIMEOUT_MS,
   DB_REQUEST_TIMEOUT_MS,
+  closeWithin,
   watchConnectionFailures
 } from '../../utils/database-runtime.js';
 
@@ -98,15 +99,8 @@ class SQLServerV1 {
       return;
     }
 
-    try {
-      await state.pool.close();
-      console.log('Disconnected from SQL Server successfully');
-    } catch (error: unknown) {
-      console.error('Error disconnecting from SQL Server:', error);
-      throw error;
-    } finally {
-      SQLServerV1.connections.delete(key);
-    }
+    SQLServerV1.connections.delete(key);
+    await closeWithin(() => state.pool.close(), 'SQL Server');
   }
 
   async executeQuery(

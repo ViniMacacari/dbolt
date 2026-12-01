@@ -15,7 +15,9 @@ import type {
 import { normalizeColumnNames } from '../../utils/query-columns.js';
 import {
   DB_CONNECT_TIMEOUT_MS,
+  DB_CLOSE_TIMEOUT_MS,
   DB_KEEP_ALIVE_DELAY_MS,
+  closeWithin,
   watchConnectionFailures
 } from '../../utils/database-runtime.js';
 
@@ -73,6 +75,14 @@ class MySQLV1 {
     }
   }
 
+  private destroyQuietly(connection: MySqlConnection): void {
+    try {
+      connection.destroy();
+    } catch (error: unknown) {
+      console.warn('Could not release the MySQL connection:', error);
+    }
+  }
+
   async disconnect(connectionKey?: string): Promise<void> {
     const key = this.getConnectionKey(connectionKey);
     const state = MySQLV1.connections.get(key);
@@ -82,15 +92,9 @@ class MySQLV1 {
       return;
     }
 
-    try {
-      await state.connection.end();
-      console.log('Disconnected from MySQL successfully');
-    } catch (error: unknown) {
-      console.error('Error disconnecting from MySQL:', error);
-      throw error;
-    } finally {
-      MySQLV1.connections.delete(key);
-    }
+    MySQLV1.connections.delete(key);
+    await closeWithin(() => state.connection.end(), 'MySQL', DB_CLOSE_TIMEOUT_MS)
+      .finally(() => this.destroyQuietly(state.connection));
   }
 
   async executeQuery(
