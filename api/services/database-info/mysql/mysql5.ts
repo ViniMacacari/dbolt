@@ -15,7 +15,7 @@ import type {
 
 type NamedObjectRow = QueryRow & {
   name: string;
-  type: 'table' | 'view' | 'procedure' | 'function' | 'trigger' | 'event';
+  type: 'table' | 'view' | 'procedure' | 'function' | 'trigger' | 'event' | 'sequence';
   table_name?: string;
 };
 type IndexRow = QueryRow & { index_name: string; table_name: string; index_type: string };
@@ -26,8 +26,9 @@ type TableLikeObjectRow = QueryRow & {
   object_type: 'table' | 'view';
 };
 
-class ListObjectsMySQLV1 {
-  private readonly db = new MySQLV1();
+export class ListObjectsMySQLV1 {
+  constructor(private readonly db: MySQLV1 = new MySQLV1()) { }
+
 
   async listDatabaseObjects(connectionKey?: string): Promise<DatabaseObjectsResult> {
     if (this.db.getStatus(connectionKey) !== 'connected') {
@@ -42,7 +43,7 @@ class ListObjectsMySQLV1 {
         SELECT TABLE_NAME AS name, 'table' AS type
         FROM INFORMATION_SCHEMA.TABLES
         WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_TYPE = 'BASE TABLE'
+          AND TABLE_TYPE IN ('BASE TABLE', 'SYSTEM VERSIONED')
         ORDER BY TABLE_NAME
       `, [], connectionKey)) as NamedObjectRow[];
 
@@ -75,6 +76,14 @@ class ListObjectsMySQLV1 {
         ORDER BY EVENT_NAME
       `, [], connectionKey)) as NamedObjectRow[];
 
+      const sequences = (await this.db.executeQuery(`
+        SELECT TABLE_NAME AS name, 'sequence' AS type
+        FROM INFORMATION_SCHEMA.TABLES
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_TYPE = 'SEQUENCE'
+        ORDER BY TABLE_NAME
+      `, [], connectionKey)) as NamedObjectRow[];
+
       const indexes = (await this.db.executeQuery(`
         SELECT
             TABLE_NAME AS table_name,
@@ -92,6 +101,7 @@ class ListObjectsMySQLV1 {
         ...routines.map((object, index) => toNamedDatabaseObject(object, object.type, index)),
         ...triggers.map((object, index) => toNamedDatabaseObject(object, 'trigger', index, String(object.table_name || ''))),
         ...events.map((object, index) => toNamedDatabaseObject(object, 'event', index)),
+        ...sequences.map((object, index) => toNamedDatabaseObject(object, 'sequence', index)),
         ...indexes.map((object, index) => toIndexDatabaseObject(object, index))
       ];
 
@@ -121,7 +131,7 @@ class ListObjectsMySQLV1 {
           SELECT TABLE_NAME AS name, 'table' AS type
           FROM INFORMATION_SCHEMA.TABLES
           WHERE TABLE_SCHEMA = COALESCE(?, DATABASE())
-            AND TABLE_TYPE = 'BASE TABLE'
+            AND TABLE_TYPE IN ('BASE TABLE', 'SYSTEM VERSIONED')
           UNION ALL
           SELECT TABLE_NAME AS name, 'view' AS type
           FROM INFORMATION_SCHEMA.VIEWS
@@ -277,9 +287,9 @@ class ListObjectsMySQLV1 {
     connectionKey?: string
   ): Promise<TableDDLResult> {
     try {
-      const objectType = object.type as 'procedure' | 'function' | 'trigger' | 'event';
-      if (!['procedure', 'function', 'trigger', 'event'].includes(objectType)) {
-        return { success: false, message: `MySQL does not support exporting ${object.type} through this provider.` };
+      const objectType = object.type as 'procedure' | 'function' | 'trigger' | 'event' | 'sequence';
+      if (!['procedure', 'function', 'trigger', 'event', 'sequence'].includes(objectType)) {
+        return { success: false, message: `${this.db.engine} does not support exporting ${object.type} through this provider.` };
       }
       const command = objectType.toUpperCase();
       const rows = (await this.db.executeQuery(
@@ -291,7 +301,8 @@ class ListObjectsMySQLV1 {
         procedure: ['Create Procedure'],
         function: ['Create Function'],
         trigger: ['SQL Original Statement', 'Create Trigger'],
-        event: ['Create Event']
+        event: ['Create Event'],
+        sequence: ['Create Sequence', 'Create Table']
       };
       const row = rows[0] || {};
       const ddl = String(ddlKeys[objectType].map((key) => row[key]).find(Boolean) || '');
@@ -320,7 +331,7 @@ class ListObjectsMySQLV1 {
         FROM INFORMATION_SCHEMA.TABLES
         WHERE TABLE_SCHEMA = COALESCE(?, DATABASE())
           AND TABLE_NAME = ?
-          AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')
+          AND TABLE_TYPE IN ('BASE TABLE', 'SYSTEM VERSIONED', 'VIEW')
         LIMIT 1
       `,
       [schemaName || null, tableName],
