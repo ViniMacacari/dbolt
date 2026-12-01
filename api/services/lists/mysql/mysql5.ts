@@ -9,8 +9,9 @@ import type {
 
 type MySqlDatabaseRow = QueryRow & { Database: string };
 
-class LSMySQL1 {
-  private readonly db = new MySQLV1();
+export class LSMySQL1 {
+  constructor(private readonly db: MySQLV1 = new MySQLV1()) { }
+
   private mainConfig: ReturnType<MySQLV1['getConfig']> | null = null;
 
   async listDatabasesAndSchemas(connectionKey?: string): Promise<DatabaseSchemaListResult> {
