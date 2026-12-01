@@ -1012,8 +1012,22 @@ export class SqlFormatterLayoutService {
   }
 
   private separateCommonTableExpressions(sql: string): string {
-    if (!/^\s*WITH\b/i.test(sql)) return sql
+    let result = sql
+    const pattern = /\bWITH\b/gi
+    let match: RegExpExecArray | null
 
+    while ((match = pattern.exec(result))) {
+      const before = result.slice(0, match.index).trimEnd()
+      if (before && !before.endsWith('(')) continue
+
+      result = `${result.slice(0, match.index)}${this.separateCommonTableExpressionsAt(result.slice(match.index))}`
+      pattern.lastIndex = match.index + match[0].length
+    }
+
+    return result
+  }
+
+  private separateCommonTableExpressionsAt(sql: string): string {
     let result = ''
     let level = 0
 
@@ -1028,7 +1042,11 @@ export class SqlFormatterLayoutService {
 
       if (char !== ')') continue
 
-      level = Math.max(0, level - 1)
+      if (level === 0) {
+        return result + sql.slice(index + 1)
+      }
+
+      level--
       if (level > 0) continue
 
       const rest = sql.slice(index + 1)
@@ -1162,6 +1180,14 @@ export class SqlFormatterLayoutService {
         ? rawBreaksSelectFunction
         : insideBrokenCall && !isSubquery
       const content = this.formatParenthesizedLists(rawContent, options, selectExpression, childInsideBrokenCall)
+
+      if (!isFunctionCall && this.isFullyWrapped(rawContent)) {
+        const wrapperPrefix = this.spacedParenthesisWords.has(previousWord) && !/\s$/.test(result) ? ' ' : ''
+        result += `${wrapperPrefix}(${content.trim()})`
+        index = closingIndex
+        continue
+      }
+
       const values = this.splitTopLevel(content, ',')
       const insertColumnList = /\bINSERT\s+INTO\s+\S+\s*$/i.test(result)
       const keywordList = ['IN', 'VALUES'].includes(previousWord)
@@ -1213,6 +1239,11 @@ export class SqlFormatterLayoutService {
       /\bCASE\b/i.test(content) ||
       this.hasTopLevelOperator(content, ['+', '-', '*', '/']) ||
       this.displayLength(`${functionName}(${content.trim()})`) > this.selectFunctionMaxLength
+  }
+
+  private isFullyWrapped(value: string): boolean {
+    const trimmed = value.trim()
+    return trimmed.startsWith('(') && this.findMatchingParenthesis(trimmed, 0) === trimmed.length - 1
   }
 
   private readWordAt(sql: string, index: number): string | null {
