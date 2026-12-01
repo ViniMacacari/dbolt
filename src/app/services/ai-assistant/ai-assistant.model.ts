@@ -42,6 +42,7 @@ export interface AiChatMessage {
   createdAt: string
   error?: boolean
   thinkingSeconds?: number
+  reasoning?: string
 }
 
 export interface AiAssistantConversation {
@@ -104,8 +105,17 @@ export type AiAssistantProgressStage =
 
 export type AiAssistantStreamEvent =
   | { type: 'progress', stage: AiAssistantProgressStage }
+  | { type: 'thinking', delta: string }
+  | { type: 'answer', delta: string }
+  | { type: 'answer-reset' }
   | { type: 'result', data: AiAssistantChatResponse }
   | { type: 'error', message: string }
+
+export interface AiAssistantStreamHandlers {
+  onThinking?: (delta: string) => void
+  onAnswer?: (delta: string) => void
+  onAnswerReset?: () => void
+}
 
 export interface AiDatabaseObjectSummary {
   name: string
