@@ -1,4 +1,4 @@
-import sql from 'mssql';
+import { loadMssql } from '../../../utils/database-drivers.js';
 
 import SQLServerV1 from '../../../models/sqlserver/v2008.js';
 import SSSQLServerV1 from '../../schemas/sqlserver/v2008.js';
@@ -42,7 +42,7 @@ class ListObjectsSQLServerV1 {
       }
 
       const parameters: SqlServerQueryParameter[] = [
-        { name: 'schemaName', type: sql.NVarChar, value: selectedSchema.schema }
+        { name: 'schemaName', type: loadMssql().NVarChar, value: selectedSchema.schema }
       ];
 
       const objects = (await this.db.executeQuery(`
@@ -104,7 +104,7 @@ class ListObjectsSQLServerV1 {
       }
 
       const parameters: SqlServerQueryParameter[] = [
-        { name: 'schemaName', type: sql.NVarChar, value: metadataSchema }
+        { name: 'schemaName', type: loadMssql().NVarChar, value: metadataSchema }
       ];
 
       const objects = (await this.db.executeQuery(`
@@ -177,8 +177,8 @@ class ListObjectsSQLServerV1 {
       }
 
       const parameters: SqlServerQueryParameter[] = [
-        { name: 'tableName', type: sql.NVarChar, value: tableName },
-        { name: 'schemaName', type: sql.NVarChar, value: selectedSchema.schema }
+        { name: 'tableName', type: loadMssql().NVarChar, value: tableName },
+        { name: 'schemaName', type: loadMssql().NVarChar, value: selectedSchema.schema }
       ];
       const keys = (await this.db.executeQuery(
         `
@@ -240,8 +240,8 @@ class ListObjectsSQLServerV1 {
           ORDER BY i.name, ic.key_ordinal
         `,
         [
-          { name: 'tableName', type: sql.NVarChar, value: tableName },
-          { name: 'schemaName', type: sql.NVarChar, value: selectedSchema.schema }
+          { name: 'tableName', type: loadMssql().NVarChar, value: tableName },
+          { name: 'schemaName', type: loadMssql().NVarChar, value: selectedSchema.schema }
         ],
         connectionKey
       )) as QueryRow[];
@@ -277,7 +277,7 @@ class ListObjectsSQLServerV1 {
             WHERE o.object_id = @objectId
               AND o.type = 'V'
           `,
-          [{ name: 'objectId', type: sql.Int, value: Number(object.object_id) }],
+          [{ name: 'objectId', type: loadMssql().Int, value: Number(object.object_id) }],
           connectionKey
         )) as QueryRow[];
 
@@ -317,8 +317,8 @@ class ListObjectsSQLServerV1 {
       }
 
       const parameters: SqlServerQueryParameter[] = [
-        { name: 'procedureName', type: sql.NVarChar, value: procedureName },
-        { name: 'schemaName', type: sql.NVarChar, value: selectedSchema.schema }
+        { name: 'procedureName', type: loadMssql().NVarChar, value: procedureName },
+        { name: 'schemaName', type: loadMssql().NVarChar, value: selectedSchema.schema }
       ];
       const rows = (await this.db.executeQuery(
         `
@@ -379,8 +379,8 @@ class ListObjectsSQLServerV1 {
         ORDER BY CASE WHEN o.type = 'U' THEN 0 ELSE 1 END
       `,
       [
-        { name: 'tableName', type: sql.NVarChar, value: tableName },
-        { name: 'schemaName', type: sql.NVarChar, value: schemaName }
+        { name: 'tableName', type: loadMssql().NVarChar, value: tableName },
+        { name: 'schemaName', type: loadMssql().NVarChar, value: schemaName }
       ],
       connectionKey
     )) as TableLikeObjectRow[];
@@ -426,8 +426,8 @@ class ListObjectsSQLServerV1 {
       const selectedSchema = await SSSQLServerV1.getSelectedSchema(connectionKey);
       if (!selectedSchema.success) throw new Error(selectedSchema.message);
       const parameters: SqlServerQueryParameter[] = [
-        { name: 'objectName', type: sql.NVarChar, value: object.name },
-        { name: 'schemaName', type: sql.NVarChar, value: selectedSchema.schema }
+        { name: 'objectName', type: loadMssql().NVarChar, value: object.name },
+        { name: 'schemaName', type: loadMssql().NVarChar, value: selectedSchema.schema }
       ];
 
       if (object.type === 'trigger') {
@@ -527,7 +527,7 @@ class ListObjectsSQLServerV1 {
             WHERE tt.user_type_id = @typeId
             ORDER BY c.column_id
           `,
-          [{ name: 'typeId', type: sql.Int, value: Number(typeRow['user_type_id']) }],
+          [{ name: 'typeId', type: loadMssql().Int, value: Number(typeRow['user_type_id']) }],
           connectionKey
         )) as QueryRow[];
         const columns = columnRows.map((column) =>
@@ -624,7 +624,7 @@ class ListObjectsSQLServerV1 {
         WHERE c.object_id = @objectId
         ORDER BY c.column_id
       `,
-      [{ name: 'objectId', type: sql.Int, value: Number(object.object_id) }],
+      [{ name: 'objectId', type: loadMssql().Int, value: Number(object.object_id) }],
       connectionKey
     )) as ColumnRow[];
   }
