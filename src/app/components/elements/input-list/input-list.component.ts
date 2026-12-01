@@ -1,13 +1,16 @@
 import { booleanAttribute, Component, Input, HostListener, EventEmitter, Output, OnChanges, SimpleChanges, ElementRef } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { AppLanguageService } from '../../../services/language/app-language.service'
+import { popInOut } from '../../../animations/dbolt-animations'
+import { SmoothHeightDirective } from '../../../directives/smooth-height.directive'
 
 @Component({
   selector: 'app-input-list',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SmoothHeightDirective],
   templateUrl: './input-list.component.html',
   styleUrls: ['./input-list.component.scss'],
+  animations: [popInOut],
   host: {
     '[class.dropdown-open]': 'isDropdownOpen',
     '[class.compact]': 'compact'
