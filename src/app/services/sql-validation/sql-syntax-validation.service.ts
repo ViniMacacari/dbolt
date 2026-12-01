@@ -60,6 +60,8 @@ export class SqlSyntaxValidationService {
   private shouldSkipParser(sql: string, context?: any): boolean {
     const database = String(context?.sgbd || context?.database || '').toLowerCase()
 
+    if (database === 'oracle') return true
+
     return database === 'hana' && this.isHanaRoutineDefinition(sql)
   }
 
