@@ -1,12 +1,14 @@
 import { Component } from '@angular/core'
 import { CommonModule } from '@angular/common'
+import { listItemInOut } from '../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-toast',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './toast.component.html',
-  styleUrls: ['./toast.component.scss']
+  styleUrls: ['./toast.component.scss'],
+  animations: [listItemInOut]
 })
 export class ToastComponent {
   toasts: { message: string, color: string }[] = []
