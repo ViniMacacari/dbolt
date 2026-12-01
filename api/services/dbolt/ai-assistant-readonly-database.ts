@@ -1,10 +1,12 @@
 import ListObjectsHanaV1 from '../database-info/hana/hana-v1.js';
 import ListObjectsMySQLV1 from '../database-info/mysql/mysql5.js';
+import ListObjectsOracleV1 from '../database-info/oracle/oracle-v1.js';
 import ListObjectsPgV1 from '../database-info/postgres/v9.js';
 import ListObjectsSQLServerV1 from '../database-info/sqlserver/v2008.js';
 import ListObjectsSQLiteV3 from '../database-info/sqlite/v3.js';
 import QueryHanaV1 from '../queries/hana/hana-v1.js';
 import QueryMySQLV1 from '../queries/mysql/mysql5.js';
+import QueryOracleV1 from '../queries/oracle/oracle-v1.js';
 import QueryPgV1 from '../queries/postgres/v9.js';
 import QuerySQLServerV1 from '../queries/sqlserver/v2008.js';
 import QuerySQLiteV3 from '../queries/sqlite/v3.js';
@@ -440,6 +442,7 @@ class AiAssistantReadonlyDatabaseService {
     if (database === 'postgres') return ListObjectsPgV1;
     if (database === 'sqlserver') return ListObjectsSQLServerV1;
     if (database === 'sqlite') return ListObjectsSQLiteV3;
+    if (database === 'oracle') return ListObjectsOracleV1;
 
     throw new Error(`Database not supported by the AI read-only context: ${context.sgbd || 'unknown'}`);
   }
@@ -452,6 +455,7 @@ class AiAssistantReadonlyDatabaseService {
     if (database === 'postgres') return QueryPgV1;
     if (database === 'sqlserver') return QuerySQLServerV1;
     if (database === 'sqlite') return QuerySQLiteV3;
+    if (database === 'oracle') return QueryOracleV1;
 
     throw new Error(`Database not supported for AI read-only queries: ${context.sgbd || 'unknown'}`);
   }
