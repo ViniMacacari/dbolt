@@ -7,6 +7,7 @@ import {
   AiAssistantChatResponse,
   AiAssistantProgressStage,
   AiAssistantStreamEvent,
+  AiAssistantStreamHandlers,
   AiReadonlyDatabaseToolContext
 } from './ai-assistant.model'
 
@@ -26,7 +27,8 @@ export class AiAssistantChatService {
     autoApplyCurrentSql: boolean = false,
     onProgress?: (stage: AiAssistantProgressStage) => void,
     signal?: AbortSignal,
-    databaseMemory?: { use: boolean, scope: unknown }
+    databaseMemory?: { use: boolean, scope: unknown },
+    streamHandlers: AiAssistantStreamHandlers = {}
   ): Promise<AiAssistantChatResponse> {
     let result: AiAssistantChatResponse | undefined
 
@@ -41,6 +43,21 @@ export class AiAssistantChatService {
     }, (event) => {
       if (event.type === 'progress') {
         onProgress?.(event.stage)
+        return
+      }
+
+      if (event.type === 'thinking') {
+        streamHandlers.onThinking?.(event.delta)
+        return
+      }
+
+      if (event.type === 'answer') {
+        streamHandlers.onAnswer?.(event.delta)
+        return
+      }
+
+      if (event.type === 'answer-reset') {
+        streamHandlers.onAnswerReset?.()
         return
       }
 
