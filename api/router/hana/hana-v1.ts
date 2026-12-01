@@ -52,5 +52,8 @@ router.get('/global-version/diagram/object/:tableName', (req, res) => {
 router.get('/global-version/procedure-ddl/:procedureName', (req, res) => {
   void CHanaV1.procedureDDL(req, res);
 });
+router.get('/global-version/object-ddl/:objectName', (req, res) => {
+  void CHanaV1.objectDDL(req, res);
+});
 
 export default router;
