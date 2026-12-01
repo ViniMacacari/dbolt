@@ -7,7 +7,7 @@ import SQueryMySQLV1 from '../../services/queries/mysql/mysql5.js';
 import ListObjectsMySQLV1 from '../../services/database-info/mysql/mysql5.js';
 import DiagramMySQLV1 from '../../services/diagrams/mysql/mysql5.js';
 import DatabaseVersionService from '../../services/database-version/database-version.js';
-import { sendBadRequest, sendInternalError, sendServiceResult } from '../../utils/http.js';
+import { sendBadRequest, sendInternalError, sendQueryResult, sendServiceResult } from '../../utils/http.js';
 import { getConnectionKey, getQueryString } from '../../utils/request-context.js';
 
 import type {
@@ -110,7 +110,7 @@ class CMySQLV1 {
   ): Promise<void> {
     try {
       const result = await SQueryMySQLV1.query(req.body.sql, req.body.maxLines, req.body.connectionKey);
-      sendServiceResult(res, result);
+      sendQueryResult(req, res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
     }
