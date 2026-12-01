@@ -1,15 +1,15 @@
 import { CommonModule } from '@angular/common'
-import { Component, EventEmitter, Input, Output } from '@angular/core'
+import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 
 import { AppLanguageService } from '../../../services/language/app-language.service'
-
-const CLOSE_ANIMATION_MS = 180
+import { ButtonComponent } from '../../elements/button/button.component'
+import { ModalComponent } from '../../elements/modal/modal.component'
 
 @Component({
   selector: 'app-save-version-message',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ModalComponent, ButtonComponent],
   templateUrl: './save-version-message.component.html',
   styleUrl: './save-version-message.component.scss'
 })
@@ -18,40 +18,28 @@ export class SaveVersionMessageComponent {
   @Output() confirmed = new EventEmitter<string>()
   @Output() closed = new EventEmitter<void>()
 
-  message: string = ''
-  closing: boolean = false
+  @ViewChild('modal') modal?: ModalComponent
 
-  private closeTimer?: ReturnType<typeof setTimeout>
+  message: string = ''
 
   constructor(private language: AppLanguageService) { }
 
   get canConfirm(): boolean {
-    return !this.closing && this.message.trim().length > 0
+    return !this.modal?.closing && this.message.trim().length > 0
   }
 
   close(): void {
-    if (this.closing) return
-
-    this.closing = true
-    this.closeTimer = setTimeout(() => this.closed.emit(), CLOSE_ANIMATION_MS)
+    this.modal?.close()
   }
 
   confirm(): void {
-    if (!this.canConfirm) return
+    if (!this.canConfirm || !this.modal) return
 
     const message = this.message.trim()
-    this.closing = true
-    this.closeTimer = setTimeout(() => this.confirmed.emit(message), CLOSE_ANIMATION_MS)
+    this.modal.closeThen(() => this.confirmed.emit(message))
   }
 
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      event.preventDefault()
-      this.close()
-      return
-    }
-
     if (event.key !== 'Enter' || event.isComposing) {
       return
     }
@@ -64,12 +52,6 @@ export class SaveVersionMessageComponent {
 
     event.preventDefault()
     this.confirm()
-  }
-
-  ngOnDestroy(): void {
-    if (this.closeTimer) {
-      clearTimeout(this.closeTimer)
-    }
   }
 
   t(key: string, params: Record<string, string | number> = {}): string {
