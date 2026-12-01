@@ -67,6 +67,9 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
   @Input() tabInfo: any
   @Input() active: boolean = false
 
+  private readonly minimumGutterWidthPx = 30
+  private readonly gutterNumbersPaddingPx = 4
+
   @ViewChild('editorContainer') editorContainer!: ElementRef
   @ViewChild('editorShell') editorShell!: ElementRef<HTMLElement>
   @ViewChild('codeEditorPanel') codeEditorPanel!: ElementRef<HTMLDivElement>
@@ -393,7 +396,11 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
     const mouseDownDisposable = this.editor?.onMouseDown((event) => {
       void this.handleEditorMouseDown(event)
     })
-    const peekLayoutDisposable = this.editor?.onDidLayoutChange(() => this.layoutChangePeek())
+    const peekLayoutDisposable = this.editor?.onDidLayoutChange(() => {
+      this.layoutChangePeek()
+      this.syncGutterWidth()
+    })
+    this.syncGutterWidth()
     const peekScrollDisposable = this.editor?.onDidScrollChange(() => this.layoutChangePeek())
     if (peekLayoutDisposable) this.editorMouseDisposables.push(peekLayoutDisposable)
     if (peekScrollDisposable) this.editorMouseDisposables.push(peekScrollDisposable)
@@ -418,6 +425,17 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
     if (mouseLeaveDisposable) {
       this.editorMouseDisposables.push(mouseLeaveDisposable)
     }
+  }
+
+  private syncGutterWidth(): void {
+    const container = this.editorContainer?.nativeElement
+    const layoutInfo = this.editor?.getLayoutInfo() as { lineNumbersLeft?: number; lineNumbersWidth?: number } | undefined
+    if (!container || !layoutInfo) return
+
+    const numbersRight = Number(layoutInfo.lineNumbersLeft || 0) + Number(layoutInfo.lineNumbersWidth || 0)
+    const gutterWidth = Math.max(this.minimumGutterWidthPx, Math.ceil(numbersRight) + this.gutterNumbersPaddingPx)
+
+    container.style.setProperty('--dbolt-gutter-width', `${gutterWidth}px`)
   }
 
   private disposeEditorMouseActions(): void {
