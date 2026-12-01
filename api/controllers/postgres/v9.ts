@@ -7,7 +7,7 @@ import SQueryPgV1 from '../../services/queries/postgres/v9.js';
 import ListObjectsPgV1 from '../../services/database-info/postgres/v9.js';
 import DiagramPostgresV1 from '../../services/diagrams/postgres/v9.js';
 import DatabaseVersionService from '../../services/database-version/database-version.js';
-import { sendBadRequest, sendInternalError, sendServiceResult } from '../../utils/http.js';
+import { sendBadRequest, sendInternalError, sendQueryResult, sendServiceResult } from '../../utils/http.js';
 import { getConnectionKey, getQueryString } from '../../utils/request-context.js';
 
 import type {
@@ -117,7 +117,7 @@ class CPostgresV1 {
   ): Promise<void> {
     try {
       const result = await SQueryPgV1.query(req.body.sql, req.body.maxLines, req.body.connectionKey);
-      sendServiceResult(res, result);
+      sendQueryResult(req, res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
     }
