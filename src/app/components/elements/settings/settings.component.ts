@@ -31,6 +31,7 @@ import {
   GEMINI_MODEL_OPTIONS,
   OPENAI_MODEL_OPTIONS
 } from '../../../services/ai-assistant/ai-assistant-model-catalog'
+import { expandCollapse, fadeIn, fadeInOut, slideInOut } from '../../../animations/dbolt-animations'
 
 type SettingsTab = 'query' | 'connections' | 'autocomplete' | 'highlight' | 'appearance' | 'language' | 'ai'
 
@@ -50,7 +51,8 @@ const DEFAULT_AI_LIMITS: AiAssistantLimits = {
   standalone: true,
   imports: [CommonModule, InputListComponent, ButtonComponent],
   templateUrl: './settings.component.html',
-  styleUrl: './settings.component.scss'
+  styleUrl: './settings.component.scss',
+  animations: [expandCollapse, fadeIn, fadeInOut, slideInOut]
 })
 export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
   @Input() initialTab: SettingsTab | null = null
