@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms'
 import { InternalApiService } from '../../../services/requests/internal-api.service'
 import { ConnectionContextService } from '../../../services/connection-context/connection-context.service'
 import { AppLanguageService } from '../../../services/language/app-language.service'
+import { fadeIn, fadeInOut, listItemInOut } from '../../../animations/dbolt-animations'
 
 type JoinType = 'JOIN' | 'LEFT JOIN'
 type FilterConnector = 'AND' | 'OR'
@@ -56,7 +57,8 @@ interface BuilderState {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './select-builder.component.html',
-  styleUrl: './select-builder.component.scss'
+  styleUrl: './select-builder.component.scss',
+  animations: [fadeIn, fadeInOut, listItemInOut]
 })
 export class SelectBuilderComponent implements OnInit, OnChanges {
   @Input() tabInfo: any
