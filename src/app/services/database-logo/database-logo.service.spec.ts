@@ -34,6 +34,7 @@ describe('DatabaseLogoService', () => {
     expect(service.path('SqlServer')).toBe('db-logo/sqlserver-color.png')
     expect(service.path('Oracle')).toBe('db-logo/oracle-color.png')
     expect(service.path('MariaDB')).toBe('db-logo/mariadb-color.png')
+    expect(service.path('Firebird')).toBe('db-logo/firebird-color.png')
   })
 
   it('normalizes aliases and falls back for an unknown database', () => {
@@ -42,6 +43,7 @@ describe('DatabaseLogoService', () => {
     expect(service.path('Microsoft SQL Server')).toBe('db-logo/sqlserver-light.png')
     expect(service.path('Oracle Database')).toBe('db-logo/oracle-light.png')
     expect(service.path('MariaDB')).toBe('db-logo/mariadb-light.png')
+    expect(service.path('Firebird')).toBe('db-logo/firebird-light.png')
     expect(service.path('ExampleDB')).toBe('icons/database.png')
     expect(service.path(null)).toBe('icons/database.png')
   })
