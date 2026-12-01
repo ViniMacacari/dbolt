@@ -4,66 +4,68 @@
             <h5 class="title">{{ t('saveQuery.title') }}</h5>
         </div>
 
-        <div class="modal-body">
-            <div class="field-group">
-                <label>{{ t('saveQuery.queryName') }}</label>
-                <input [(ngModel)]="queryName" type="text" [attr.maxlength]="maxQueryNameLength" class="input-page"
-                    [placeholder]="t('saveQuery.namePlaceholder')" (ngModelChange)="validateQueryName($event)" />
-                <small class="field-hint">{{ queryName.length }}/{{ maxQueryNameLength }}</small>
-            </div>
+        <div class="modal-body" appSmoothHeight>
+            <div class="modal-body-content">
+                <div class="field-group">
+                    <label>{{ t('saveQuery.queryName') }}</label>
+                    <input [(ngModel)]="queryName" type="text" [attr.maxlength]="maxQueryNameLength" class="input-page"
+                        [placeholder]="t('saveQuery.namePlaceholder')" (ngModelChange)="validateQueryName($event)" />
+                    <small class="field-hint">{{ queryName.length }}/{{ maxQueryNameLength }}</small>
+                </div>
 
-            <section class="folder-picker">
-                <div class="folder-header">
-                    <div>
-                        <label>{{ t('saveQuery.saveIn') }}</label>
-                        <div class="breadcrumb">
-                            <button type="button" (click)="goRoot()">{{ t('queryLibrary.root') }}</button>
-                            <ng-container *ngFor="let part of breadcrumbParts">
-                                <span>/</span>
-                                <button type="button" (click)="openBreadcrumb(part.path)">{{ part.label }}</button>
-                            </ng-container>
+                <section class="folder-picker">
+                    <div class="folder-header">
+                        <div>
+                            <label>{{ t('saveQuery.saveIn') }}</label>
+                            <div class="breadcrumb">
+                                <button type="button" (click)="goRoot()">{{ t('queryLibrary.root') }}</button>
+                                <ng-container *ngFor="let part of breadcrumbParts">
+                                    <span>/</span>
+                                    <button type="button" (click)="openBreadcrumb(part.path)">{{ part.label }}</button>
+                                </ng-container>
+                            </div>
                         </div>
+                        <button type="button" class="nav-button" [disabled]="!currentFolderPath" (click)="goBack()">
+                            {{ t('generic.back') }}
+                        </button>
                     </div>
-                    <button type="button" class="nav-button" [disabled]="!currentFolderPath" (click)="goBack()">
-                        {{ t('generic.back') }}
-                    </button>
-                </div>
 
-                <div class="folder-current">
-                    <img src="icons/folder.png" height="18px">
-                    <strong>{{ currentFolderLabel }}</strong>
-                </div>
+                    <div class="folder-current">
+                        <img src="icons/folder.png" height="18px">
+                        <strong>{{ currentFolderLabel }}</strong>
+                    </div>
 
-                <div class="folder-grid">
-                    <button type="button" class="folder-item" *ngFor="let folder of getVisibleFolders()"
-                        (click)="openFolder(folder)">
-                        <img src="icons/folder.png" height="20px">
-                        <span>{{ folder }}</span>
-                    </button>
+                    <div class="folder-grid" [@listStagger]="viewRevision">
+                        <button type="button" class="folder-item" *ngFor="let folder of getVisibleFolders()"
+                            (click)="openFolder(folder)">
+                            <img src="icons/folder.png" height="20px">
+                            <span>{{ folder }}</span>
+                        </button>
 
-                    <button type="button" class="folder-item create-folder" *ngIf="!creatingFolder"
-                        (click)="creatingFolder = true">
-                        <img src="icons/add.png" height="16px">
-                        <span>{{ t('saveQuery.newFolder') }}</span>
-                    </button>
-                </div>
+                        <button type="button" class="folder-item create-folder" *ngIf="!creatingFolder"
+                            (click)="creatingFolder = true">
+                            <img src="icons/add.png" height="16px">
+                            <span>{{ t('saveQuery.newFolder') }}</span>
+                        </button>
+                    </div>
 
-                <div class="new-folder-row" *ngIf="creatingFolder">
-                    <input [(ngModel)]="newFolderName" type="text" class="input-page" [placeholder]="t('saveQuery.folderNamePlaceholder')" />
-                    <button type="button" class="btn-page-2" (click)="createFolder()">{{ t('saveQuery.create') }}</button>
-                </div>
-            </section>
+                    <div class="new-folder-row" *ngIf="creatingFolder" @fadeIn>
+                        <input [(ngModel)]="newFolderName" type="text" class="input-page" [placeholder]="t('saveQuery.folderNamePlaceholder')" />
+                        <button type="button" class="btn-page-2" (click)="createFolder()">{{ t('saveQuery.create') }}</button>
+                    </div>
+                </section>
 
-            <label class="version-toggle">
-                <span>
-                    <strong>{{ t('saveQuery.versionHistory') }}</strong>
-                    <small>{{ t('saveQuery.versionHistoryDescription') }}</small>
-                </span>
-                <span class="toggle-control">
-                    <input [(ngModel)]="versioningEnabled" type="checkbox" />
-                    <i></i>
-                </span>
-            </label>
+                <label class="version-toggle">
+                    <span>
+                        <strong>{{ t('saveQuery.versionHistory') }}</strong>
+                        <small>{{ t('saveQuery.versionHistoryDescription') }}</small>
+                    </span>
+                    <span class="toggle-control">
+                        <input [(ngModel)]="versioningEnabled" type="checkbox" />
+                        <i></i>
+                    </span>
+                </label>
+            </div>
         </div>
 
         <div class="modal-footer">
