@@ -573,7 +573,7 @@ export class SqlTableAutocompleteService {
   private getDefaultIdentifierQuote(context: any): IdentifierQuote {
     const database = String(context?.sgbd || context?.database || '').toLowerCase()
 
-    if (database === 'mysql') return '`'
+    if (database === 'mysql' || database === 'mariadb') return '`'
     if (database === 'sqlserver') return '['
 
     return '"'
@@ -756,7 +756,7 @@ export class SqlTableAutocompleteService {
   private supportsDoubleQuotedIdentifiers(context: any): boolean {
     const database = String(context?.sgbd || context?.database || '').toLowerCase()
 
-    return database !== 'mysql'
+    return database !== 'mysql' && database !== 'mariadb'
   }
 
   private isTableReferenceContext(sqlBeforeIdentifier: string): boolean {

@@ -1,6 +1,6 @@
 import type { ISqlType } from 'mssql';
 
-export type SupportedDatabase = 'Hana' | 'Postgres' | 'MySQL' | 'SqlServer' | 'SQLite' | 'Oracle';
+export type SupportedDatabase = 'Hana' | 'Postgres' | 'MySQL' | 'MariaDB' | 'SqlServer' | 'SQLite' | 'Oracle';
 export type ConnectionStatus = 'connected' | 'disconnected';
 export type NumericLike = number | `${number}`;
 

@@ -1800,7 +1800,7 @@ export class TableQueryComponent implements AfterViewInit, OnDestroy {
         return `INSERT INTO ${tableName} (${this.quoteIdentifier(firstColumn.name)}) VALUES (DEFAULT)`
       }
 
-      return this.dbContext?.sgbd === 'MySQL'
+      return this.isMySqlFamily()
         ? `INSERT INTO ${tableName} () VALUES ()`
         : `INSERT INTO ${tableName} DEFAULT VALUES`
     }
@@ -2049,10 +2049,14 @@ export class TableQueryComponent implements AfterViewInit, OnDestroy {
     return String(left || '').trim().toLowerCase() === String(right || '').trim().toLowerCase()
   }
 
+  private isMySqlFamily(): boolean {
+    return this.dbContext?.sgbd === 'MySQL' || this.dbContext?.sgbd === 'MariaDB'
+  }
+
   private quoteIdentifier(identifier: string): string {
     const value = String(identifier || '')
 
-    if (this.dbContext?.sgbd === 'MySQL') {
+    if (this.isMySqlFamily()) {
       return `\`${value.replace(/`/g, '``')}\``
     }
 

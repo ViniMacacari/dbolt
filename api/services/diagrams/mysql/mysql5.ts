@@ -11,8 +11,9 @@ import {
   toDiagramRelation
 } from '../diagram-utils.js';
 
-class DiagramMySQLV1 {
-  private readonly db = new MySQLV1();
+export class DiagramMySQLV1 {
+  constructor(private readonly db: MySQLV1 = new MySQLV1()) { }
+
 
   async schemaDiagram(connectionKey?: string): Promise<DatabaseDiagramResult> {
     try {
@@ -20,11 +21,11 @@ class DiagramMySQLV1 {
         SELECT COUNT(*) AS object_count
         FROM INFORMATION_SCHEMA.TABLES
         WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')
+          AND TABLE_TYPE IN ('BASE TABLE', 'SYSTEM VERSIONED', 'VIEW')
       `, [], connectionKey) as QueryRow[];
       const objectCount = Number(readRowValue(countRows[0] || {}, ['object_count']) || 0);
       const databaseRows = await this.db.executeQuery('SELECT DATABASE() AS database_name', [], connectionKey) as QueryRow[];
-      const title = String(readRowValue(databaseRows[0] || {}, ['database_name']) || 'MySQL');
+      const title = String(readRowValue(databaseRows[0] || {}, ['database_name']) || this.db.engine);
 
       if (objectCount > MAX_DIAGRAM_OBJECTS) {
         return limitedDiagram(title, objectCount);
@@ -43,7 +44,7 @@ class DiagramMySQLV1 {
 
       return diagramSuccess('schema', title, entities, relations.map(toDiagramRelation), objectCount);
     } catch (error: unknown) {
-      return { success: false, message: 'Could not load the MySQL diagram.', error: getErrorMessage(error) };
+      return { success: false, message: `Could not load the ${this.db.engine} diagram.`, error: getErrorMessage(error) };
     }
   }
 
@@ -66,7 +67,7 @@ class DiagramMySQLV1 {
 
       return diagramSuccess('object', objectName, entities, []);
     } catch (error: unknown) {
-      return { success: false, message: 'Could not load the MySQL object diagram.', error: getErrorMessage(error) };
+      return { success: false, message: `Could not load the ${this.db.engine} object diagram.`, error: getErrorMessage(error) };
     }
   }
 
@@ -76,7 +77,7 @@ class DiagramMySQLV1 {
         CASE WHEN TABLE_TYPE = 'VIEW' THEN 'view' ELSE 'table' END AS entity_kind
       FROM INFORMATION_SCHEMA.TABLES
       WHERE TABLE_SCHEMA = DATABASE()
-        AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')
+        AND TABLE_TYPE IN ('BASE TABLE', 'SYSTEM VERSIONED', 'VIEW')
       ORDER BY TABLE_NAME
     `, [], connectionKey) as Promise<QueryRow[]>;
   }

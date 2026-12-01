@@ -30,6 +30,12 @@ class DatabaseVersionService {
     ]);
   }
 
+  async mariadb(config: DatabaseConnectionConfig): Promise<DatabaseVersionResult> {
+    return this.fetchVersion(new MySQLV1('MariaDB'), config, [
+      'SELECT VERSION() AS version'
+    ]);
+  }
+
   async postgres(config: DatabaseConnectionConfig): Promise<DatabaseVersionResult> {
     return this.fetchVersion(new PgV1(), config, [
       'SHOW server_version',

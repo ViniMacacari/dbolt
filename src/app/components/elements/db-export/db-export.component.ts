@@ -87,14 +87,14 @@ export class DbExportComponent implements OnInit, OnDestroy {
   outputPath: string = ''
 
   readonly objectGroups: ExportObjectGroupDefinition[] = [
-    { id: 'tables', types: ['table'], labelKey: 'dbExport.objects.tables', icon: 'icons/table.png', engines: ['mysql', 'postgres', 'hana', 'sqlserver', 'sqlite'] },
-    { id: 'views', types: ['view', 'materialized_view'], labelKey: 'dbExport.objects.views', icon: 'icons/view.png', engines: ['mysql', 'postgres', 'hana', 'sqlserver', 'sqlite'] },
-    { id: 'routines', types: ['procedure', 'function'], labelKey: 'dbExport.objects.routines', icon: 'icons/procedure.png', engines: ['mysql', 'postgres', 'hana', 'sqlserver'] },
-    { id: 'automation', types: ['trigger', 'event'], labelKey: 'dbExport.objects.automation', icon: 'icons/run.png', engines: ['mysql', 'postgres', 'hana', 'sqlserver', 'sqlite'] },
+    { id: 'tables', types: ['table'], labelKey: 'dbExport.objects.tables', icon: 'icons/table.png', engines: ['mysql', 'mariadb', 'postgres', 'hana', 'sqlserver', 'sqlite'] },
+    { id: 'views', types: ['view', 'materialized_view'], labelKey: 'dbExport.objects.views', icon: 'icons/view.png', engines: ['mysql', 'mariadb', 'postgres', 'hana', 'sqlserver', 'sqlite'] },
+    { id: 'routines', types: ['procedure', 'function'], labelKey: 'dbExport.objects.routines', icon: 'icons/procedure.png', engines: ['mysql', 'mariadb', 'postgres', 'hana', 'sqlserver'] },
+    { id: 'automation', types: ['trigger', 'event'], labelKey: 'dbExport.objects.automation', icon: 'icons/run.png', engines: ['mysql', 'mariadb', 'postgres', 'hana', 'sqlserver', 'sqlite'] },
     { id: 'sequences', types: ['sequence'], labelKey: 'dbExport.objects.sequences', icon: 'icons/key.png', engines: ['postgres', 'hana', 'sqlserver'] },
     { id: 'types', types: ['type', 'domain'], labelKey: 'dbExport.objects.types', icon: 'icons/code.png', engines: ['postgres', 'sqlserver'] },
     { id: 'synonyms', types: ['synonym'], labelKey: 'dbExport.objects.synonyms', icon: 'icons/database.png', engines: ['hana', 'sqlserver'] },
-    { id: 'indexes', types: ['index'], labelKey: 'dbExport.objects.indexes', icon: 'icons/index.png', engines: ['mysql', 'postgres', 'hana', 'sqlserver', 'sqlite'] }
+    { id: 'indexes', types: ['index'], labelKey: 'dbExport.objects.indexes', icon: 'icons/index.png', engines: ['mysql', 'mariadb', 'postgres', 'hana', 'sqlserver', 'sqlite'] }
   ]
 
   readonly steps: Array<{ id: DatabaseExportStep; labelKey: string }> = [
@@ -426,7 +426,7 @@ export class DbExportComponent implements OnInit, OnDestroy {
       completedObjects: 0,
       totalObjects: this.selectedObjectCount +
         (this.includeData ? this.selectedTableCount : 0) +
-        (this.includeStructure && this.context.sgbd.toLowerCase() !== 'mysql' ? this.selectedTableCount : 0),
+        (this.includeStructure && !['mysql', 'mariadb'].includes(this.context.sgbd.toLowerCase()) ? this.selectedTableCount : 0),
       rowsWritten: 0,
       estimatedRows: this.estimate?.estimatedRows || 0,
       bytesWritten: 0

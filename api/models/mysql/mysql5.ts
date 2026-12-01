@@ -32,8 +32,12 @@ type MySqlExecutionResult =
   | OkPacket[]
   | ResultSetHeader;
 
+export type MySqlFamilyEngine = 'MySQL' | 'MariaDB';
+
 class MySQLV1 {
   private readonly defaultConnectionKey = 'default';
+
+  constructor(readonly engine: MySqlFamilyEngine = 'MySQL') { }
   private static readonly connections = new Map<string, { connection: MySqlConnection; config: MySqlConnectionOptions }>();
 
   async connect(config: MySqlConnectionInput, connectionKey?: string): Promise<MySqlConnection> {
@@ -58,15 +62,15 @@ class MySQLV1 {
     try {
       const connection = await loadMySql().createConnection(normalizedConfig);
 
-      watchConnectionFailures(connection, 'MySQL', () => {
+      watchConnectionFailures(connection, this.engine, () => {
         this.dropLostConnection(key, connection);
       });
 
       MySQLV1.connections.set(key, { connection, config: normalizedConfig });
-      console.log('Connected to MySQL successfully');
+      console.log(`Connected to ${this.engine} successfully`);
       return connection;
     } catch (error: unknown) {
-      console.error('Error connecting to MySQL:', error);
+      console.error(`Error connecting to ${this.engine}:`, error);
       throw error;
     }
   }
@@ -81,7 +85,7 @@ class MySQLV1 {
     try {
       connection.destroy();
     } catch (error: unknown) {
-      console.warn('Could not release the MySQL connection:', error);
+      console.warn(`Could not release the ${this.engine} connection:`, error);
     }
   }
 
@@ -90,12 +94,12 @@ class MySQLV1 {
     const state = MySQLV1.connections.get(key);
 
     if (!state) {
-      console.warn('Not connected to MySQL');
+      console.warn(`Not connected to ${this.engine}`);
       return;
     }
 
     MySQLV1.connections.delete(key);
-    await closeWithin(() => state.connection.end(), 'MySQL', DB_CLOSE_TIMEOUT_MS)
+    await closeWithin(() => state.connection.end(), this.engine, DB_CLOSE_TIMEOUT_MS)
       .finally(() => this.destroyQuietly(state.connection));
   }
 
@@ -106,7 +110,7 @@ class MySQLV1 {
   ): Promise<QueryRows> {
     const state = MySQLV1.connections.get(this.getConnectionKey(connectionKey));
     if (!state) {
-      throw new Error('Not connected to MySQL.');
+      throw new Error(`Not connected to ${this.engine}.`);
     }
 
     try {
@@ -128,7 +132,7 @@ class MySQLV1 {
   ): Promise<QueryRowsWithColumns> {
     const state = MySQLV1.connections.get(this.getConnectionKey(connectionKey));
     if (!state) {
-      throw new Error('Not connected to MySQL.');
+      throw new Error(`Not connected to ${this.engine}.`);
     }
 
     try {
@@ -160,7 +164,11 @@ class MySQLV1 {
   }
 
   private getConnectionKey(connectionKey?: string): string {
-    return connectionKey || this.defaultConnectionKey;
+    const key = connectionKey || this.defaultConnectionKey;
+    if (this.engine === 'MySQL') return key;
+
+    const prefix = `${this.engine}:`;
+    return key.startsWith(prefix) ? key : `${prefix}${key}`;
   }
 }
 

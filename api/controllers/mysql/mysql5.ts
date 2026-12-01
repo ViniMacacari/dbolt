@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 
+import MySQLV1 from '../../models/mysql/mysql5.js';
 import SMySQLV1 from '../../services/connections/mysql/mysql5.js';
 import LSMySQL1 from '../../services/lists/mysql/mysql5.js';
 import SSMySQLV1 from '../../services/schemas/mysql/mysql5.js';
@@ -21,7 +22,29 @@ type TableNameParams = { tableName: string };
 type ProcedureNameParams = { procedureName: string };
 type ObjectNameParams = { objectName: string };
 
-class CMySQLV1 {
+export interface MySqlFamilyServices {
+  connections: Pick<typeof SMySQLV1, 'testConnection' | 'connection'>;
+  createLister: () => Pick<LSMySQL1, 'listDatabasesAndSchemas'>;
+  schemas: typeof SSMySQLV1;
+  queries: typeof SQueryMySQLV1;
+  objects: typeof ListObjectsMySQLV1;
+  diagrams: typeof DiagramMySQLV1;
+  detectVersion: typeof DatabaseVersionService.mysql;
+}
+
+const MYSQL_SERVICES: MySqlFamilyServices = {
+  connections: SMySQLV1,
+  createLister: () => new LSMySQL1(new MySQLV1()),
+  schemas: SSMySQLV1,
+  queries: SQueryMySQLV1,
+  objects: ListObjectsMySQLV1,
+  diagrams: DiagramMySQLV1,
+  detectVersion: (config) => DatabaseVersionService.mysql(config)
+};
+
+export class CMySQLV1 {
+  constructor(private readonly services: MySqlFamilyServices = MYSQL_SERVICES) { }
+
   async testConnection(
     req: Request<Record<string, never>, unknown, DatabaseConnectionConfig & ConnectionContextPayload>,
     res: Response
@@ -33,7 +56,7 @@ class CMySQLV1 {
     }
 
     try {
-      const result = await SMySQLV1.testConnection(config, connectionKey);
+      const result = await this.services.connections.testConnection(config, connectionKey);
       sendServiceResult(res, result);
     } catch (error: unknown) {
       console.error('Controller error:', error);
@@ -43,8 +66,7 @@ class CMySQLV1 {
 
   async listDatabases(req: Request, res: Response): Promise<void> {
     try {
-      const lsMySQL1 = new LSMySQL1();
-      const result = await lsMySQL1.listDatabasesAndSchemas(getConnectionKey(req));
+      const result = await this.services.createLister().listDatabasesAndSchemas(getConnectionKey(req));
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -62,7 +84,7 @@ class CMySQLV1 {
     }
 
     try {
-      const result = await SMySQLV1.connection(config, connectionKey);
+      const result = await this.services.connections.connection(config, connectionKey);
       sendServiceResult(res, result);
     } catch (error: unknown) {
       console.error('Controller error:', error);
@@ -80,13 +102,13 @@ class CMySQLV1 {
       return;
     }
 
-    const result = await DatabaseVersionService.mysql(config);
+    const result = await this.services.detectVersion(config);
     sendServiceResult(res, result);
   }
 
   async getSelectedDatabase(req: Request, res: Response): Promise<void> {
     try {
-      const result = await SSMySQLV1.getSelectedDatabase(getConnectionKey(req));
+      const result = await this.services.schemas.getSelectedDatabase(getConnectionKey(req));
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -98,7 +120,7 @@ class CMySQLV1 {
     res: Response
   ): Promise<void> {
     try {
-      const result = await SSMySQLV1.setDatabase(req.body.database ?? '', req.body.connectionKey);
+      const result = await this.services.schemas.setDatabase(req.body.database ?? '', req.body.connectionKey);
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -110,7 +132,7 @@ class CMySQLV1 {
     res: Response
   ): Promise<void> {
     try {
-      const result = await SQueryMySQLV1.query(req.body.sql, req.body.maxLines, req.body.connectionKey);
+      const result = await this.services.queries.query(req.body.sql, req.body.maxLines, req.body.connectionKey);
       sendQueryResult(req, res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -119,7 +141,7 @@ class CMySQLV1 {
 
   async listDatabaseObjects(req: Request, res: Response): Promise<void> {
     try {
-      const result = await ListObjectsMySQLV1.listDatabaseObjects(getConnectionKey(req));
+      const result = await this.services.objects.listDatabaseObjects(getConnectionKey(req));
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -128,7 +150,7 @@ class CMySQLV1 {
 
   async listTableObjects(req: Request, res: Response): Promise<void> {
     try {
-      const result = await ListObjectsMySQLV1.listTableObjects(getConnectionKey(req), getQueryString(req, 'schema'));
+      const result = await this.services.objects.listTableObjects(getConnectionKey(req), getQueryString(req, 'schema'));
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -140,7 +162,7 @@ class CMySQLV1 {
     res: Response
   ): Promise<void> {
     try {
-      const result = await ListObjectsMySQLV1.tableColumns(
+      const result = await this.services.objects.tableColumns(
         req.params.tableName,
         getConnectionKey(req),
         getQueryString(req, 'schema')
@@ -156,7 +178,7 @@ class CMySQLV1 {
     res: Response
   ): Promise<void> {
     try {
-      const result = await ListObjectsMySQLV1.tableKeys(req.params.tableName, getConnectionKey(req));
+      const result = await this.services.objects.tableKeys(req.params.tableName, getConnectionKey(req));
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -168,7 +190,7 @@ class CMySQLV1 {
     res: Response
   ): Promise<void> {
     try {
-      const result = await ListObjectsMySQLV1.tableIndexes(req.params.tableName, getConnectionKey(req));
+      const result = await this.services.objects.tableIndexes(req.params.tableName, getConnectionKey(req));
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -180,7 +202,7 @@ class CMySQLV1 {
     res: Response
   ): Promise<void> {
     try {
-      const result = await ListObjectsMySQLV1.tableDDL(req.params.tableName, getConnectionKey(req));
+      const result = await this.services.objects.tableDDL(req.params.tableName, getConnectionKey(req));
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -192,7 +214,7 @@ class CMySQLV1 {
     res: Response
   ): Promise<void> {
     try {
-      const result = await ListObjectsMySQLV1.procedureDDL(req.params.procedureName, getConnectionKey(req));
+      const result = await this.services.objects.procedureDDL(req.params.procedureName, getConnectionKey(req));
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
@@ -207,7 +229,7 @@ class CMySQLV1 {
         return;
       }
 
-      const result = await ListObjectsMySQLV1.objectDDL(
+      const result = await this.services.objects.objectDDL(
         { name: req.params.objectName, type, table: getQueryString(req, 'table') },
         getConnectionKey(req)
       );
@@ -219,7 +241,7 @@ class CMySQLV1 {
 
   async schemaDiagram(req: Request, res: Response): Promise<void> {
     try {
-      sendServiceResult(res, await DiagramMySQLV1.schemaDiagram(getConnectionKey(req)));
+      sendServiceResult(res, await this.services.diagrams.schemaDiagram(getConnectionKey(req)));
     } catch (error: unknown) {
       sendInternalError(res, error);
     }
@@ -227,7 +249,7 @@ class CMySQLV1 {
 
   async objectDiagram(req: Request<TableNameParams>, res: Response): Promise<void> {
     try {
-      sendServiceResult(res, await DiagramMySQLV1.objectDiagram(req.params.tableName, getConnectionKey(req)));
+      sendServiceResult(res, await this.services.diagrams.objectDiagram(req.params.tableName, getConnectionKey(req)));
     } catch (error: unknown) {
       sendInternalError(res, error);
     }

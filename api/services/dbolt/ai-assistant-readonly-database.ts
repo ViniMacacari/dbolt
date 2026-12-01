@@ -6,6 +6,7 @@ import ListObjectsSQLServerV1 from '../database-info/sqlserver/v2008.js';
 import ListObjectsSQLiteV3 from '../database-info/sqlite/v3.js';
 import QueryHanaV1 from '../queries/hana/hana-v1.js';
 import QueryMySQLV1 from '../queries/mysql/mysql5.js';
+import { MariaDbObjects, MariaDbQueries } from '../mariadb/mariadb-services.js';
 import QueryOracleV1 from '../queries/oracle/oracle-v1.js';
 import QueryPgV1 from '../queries/postgres/v9.js';
 import QuerySQLServerV1 from '../queries/sqlserver/v2008.js';
@@ -439,6 +440,7 @@ class AiAssistantReadonlyDatabaseService {
 
     if (database === 'hana') return ListObjectsHanaV1;
     if (database === 'mysql') return ListObjectsMySQLV1;
+    if (database === 'mariadb') return MariaDbObjects;
     if (database === 'postgres') return ListObjectsPgV1;
     if (database === 'sqlserver') return ListObjectsSQLServerV1;
     if (database === 'sqlite') return ListObjectsSQLiteV3;
@@ -452,6 +454,7 @@ class AiAssistantReadonlyDatabaseService {
 
     if (database === 'hana') return QueryHanaV1;
     if (database === 'mysql') return QueryMySQLV1;
+    if (database === 'mariadb') return MariaDbQueries;
     if (database === 'postgres') return QueryPgV1;
     if (database === 'sqlserver') return QuerySQLServerV1;
     if (database === 'sqlite') return QuerySQLiteV3;

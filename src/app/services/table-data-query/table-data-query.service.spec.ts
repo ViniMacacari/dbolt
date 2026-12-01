@@ -34,4 +34,12 @@ describe('TableDataQueryService', () => {
 
     expect(sql).toBe("select * from `orders` where date(`created_at`) = '2024-05-10'")
   })
+
+  it('uses MySQL quoting and text conversion for MariaDB', () => {
+    const sql = service.buildSelectSql('customers', {
+      name: { filterType: 'text', type: 'equals', filter: 'Ann' }
+    }, { sgbd: 'MariaDB' })
+
+    expect(sql).toBe("select * from `customers` where lower(cast(`name` as char)) = 'ann'")
+  })
 })

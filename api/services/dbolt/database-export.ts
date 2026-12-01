@@ -13,11 +13,14 @@ import DatabaseInfoMySQL from '../database-info/mysql/mysql5.js';
 import DatabaseInfoPostgres from '../database-info/postgres/v9.js';
 import DatabaseInfoSQLite from '../database-info/sqlite/v3.js';
 import DatabaseInfoSQLServer from '../database-info/sqlserver/v2008.js';
+import { MariaDbObjects, createMariaDbModel } from '../mariadb/mariadb-services.js';
 import { normalizeIdentifier, quoteIdentifier, quoteSqlServerIdentifier, quoteSqlString } from '../../utils/sql-identifiers.js';
 
 import type { QueryRow, TableColumn } from '../../types.js';
 
-export type DatabaseExportEngine = 'mysql' | 'postgres' | 'hana' | 'sqlserver' | 'sqlite';
+export type DatabaseExportEngine = 'mysql' | 'mariadb' | 'postgres' | 'hana' | 'sqlserver' | 'sqlite';
+
+const isMySqlFamily = (engine: string): boolean => isMySqlFamily(engine) || engine === 'mariadb';
 export type DatabaseExportObjectType =
   | 'table'
   | 'view'
@@ -131,6 +134,7 @@ export class DatabaseExportCancelledError extends Error {
 export class DatabaseExportService {
   private readonly models: Record<DatabaseExportEngine, DatabaseModel> = {
     mysql: new MySQLV1(),
+    mariadb: createMariaDbModel(),
     postgres: new PgV1(),
     hana: new HanaV1(),
     sqlserver: new SQLServerV1(),
@@ -139,6 +143,7 @@ export class DatabaseExportService {
 
   private readonly providers: Record<DatabaseExportEngine, DatabaseInfoProvider> = {
     mysql: DatabaseInfoMySQL,
+    mariadb: MariaDbObjects,
     postgres: DatabaseInfoPostgres,
     hana: DatabaseInfoHana,
     sqlserver: DatabaseInfoSQLServer,
@@ -195,7 +200,7 @@ export class DatabaseExportService {
     const selectedTables = objects.filter((object) => object.type === 'table');
     const structureObjects = includeStructure ? objects : [];
     const dataObjects = includeData ? selectedTables : [];
-    const tableExtras = includeStructure && context.sgbd !== 'mysql' ? selectedTables : [];
+    const tableExtras = includeStructure && !isMySqlFamily(context.sgbd) ? selectedTables : [];
     const totalObjects = structureObjects.length + dataObjects.length + tableExtras.length;
     const temporaryPath = `${outputPath}.dbolt-${Date.now()}.part`;
     const writer = createWriteStream(temporaryPath, { encoding: 'utf8', flags: 'wx' });
@@ -345,7 +350,7 @@ export class DatabaseExportService {
 
     const normalizedEngine = String(context.sgbd || '').trim().toLowerCase();
     const engine = normalizedEngine === 'postgresql' ? 'postgres' : normalizedEngine === 'mssql' ? 'sqlserver' : normalizedEngine;
-    if (!['mysql', 'postgres', 'hana', 'sqlserver', 'sqlite'].includes(engine)) {
+    if (!['mysql', 'mariadb', 'postgres', 'hana', 'sqlserver', 'sqlite'].includes(engine)) {
       throw new Error(`Unsupported database engine: ${context.sgbd || 'unknown'}`);
     }
 
@@ -429,7 +434,7 @@ export class DatabaseExportService {
     const names = tableNames.map((name) => this.quoteCatalogString(context.sgbd, name)).join(', ');
     const schema = this.quoteCatalogString(context.sgbd, context.schema || this.defaultSchema(context.sgbd));
 
-    if (context.sgbd === 'mysql') {
+    if (isMySqlFamily(context.sgbd)) {
       const database = context.database ? this.quoteCatalogString(context.sgbd, context.database) : 'DATABASE()';
       return `
         SELECT TABLE_NAME AS name,
@@ -437,7 +442,7 @@ export class DatabaseExportService {
                COALESCE(DATA_LENGTH, 0) + COALESCE(INDEX_LENGTH, 0) AS estimated_bytes
         FROM INFORMATION_SCHEMA.TABLES
         WHERE TABLE_SCHEMA = ${database}
-          AND TABLE_TYPE = 'BASE TABLE'
+          AND TABLE_TYPE IN ('BASE TABLE', 'SYSTEM VERSIONED')
           AND TABLE_NAME IN (${names})
       `;
     }
@@ -554,7 +559,7 @@ export class DatabaseExportService {
     const result = await provider.objectDDL(object, context.connectionKey);
     this.assertProviderResult(result, `Could not load ${object.type} DDL for ${object.name}.`);
     if (result.ddl?.trim()) {
-      const delimiterObject = context.sgbd === 'mysql' &&
+      const delimiterObject = isMySqlFamily(context.sgbd) &&
         ['procedure', 'function', 'trigger', 'event'].includes(object.type);
       statements.push(delimiterObject
         ? this.formatRoutineStatement(context.sgbd, result.ddl)
@@ -567,7 +572,7 @@ export class DatabaseExportService {
     context: DatabaseExportContext & { sgbd: DatabaseExportEngine },
     tableName: string
   ): Promise<string[]> {
-    if (context.sgbd === 'mysql') return [];
+    if (isMySqlFamily(context.sgbd)) return [];
 
     const provider = this.providers[context.sgbd];
     const statements: string[] = [];
@@ -798,7 +803,7 @@ export class DatabaseExportService {
   }
 
   private isInsertableColumn(engine: DatabaseExportEngine, column: TableColumn): boolean {
-    if (engine === 'mysql' && /generated/i.test(String(column['extra'] || ''))) return false;
+    if (isMySqlFamily(engine) && /generated/i.test(String(column['extra'] || ''))) return false;
     if (engine === 'sqlserver' && this.toBoolean(column['is_computed'])) return false;
     if (engine === 'sqlite' && Number(column['hidden'] || 0) > 0) return false;
     return Boolean(column.name);
@@ -818,7 +823,7 @@ export class DatabaseExportService {
     }
 
     let text = typeof value === 'object' ? JSON.stringify(value) : String(value);
-    if (engine === 'mysql') {
+    if (isMySqlFamily(engine)) {
       text = text
         .replaceAll('\\', '\\\\')
         .replaceAll('\0', '\\0')
@@ -834,7 +839,7 @@ export class DatabaseExportService {
   ): string {
     if (object.type === 'index') {
       const index = this.quoteIdentifierForEngine(context.sgbd, object.name);
-      if (context.sgbd === 'mysql' && object.table) {
+      if (isMySqlFamily(context.sgbd) && object.table) {
         return `DROP INDEX ${index} ON ${this.qualifyTable(context, object.table)};`;
       }
       if (context.sgbd === 'sqlserver' && object.table) {
@@ -871,7 +876,7 @@ export class DatabaseExportService {
 
   private formatRoutineStatement(engine: DatabaseExportEngine, ddl: string): string {
     const trimmed = ddl.trim().replace(/;$/, '');
-    if (engine === 'mysql') return `DELIMITER $$\n${trimmed}$$\nDELIMITER ;`;
+    if (isMySqlFamily(engine)) return `DELIMITER $$\n${trimmed}$$\nDELIMITER ;`;
     return `${trimmed};`;
   }
 
@@ -903,29 +908,29 @@ export class DatabaseExportService {
   }
 
   private async writeSessionPreamble(writer: WriteStream, engine: DatabaseExportEngine): Promise<void> {
-    if (engine === 'mysql') await this.write(writer, 'SET FOREIGN_KEY_CHECKS=0;\n\n');
+    if (isMySqlFamily(engine)) await this.write(writer, 'SET FOREIGN_KEY_CHECKS=0;\n\n');
     if (engine === 'sqlite') await this.write(writer, 'PRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;\n\n');
   }
 
   private async writeSessionEpilogue(writer: WriteStream, engine: DatabaseExportEngine): Promise<void> {
-    if (engine === 'mysql') await this.write(writer, '\nSET FOREIGN_KEY_CHECKS=1;\n');
+    if (isMySqlFamily(engine)) await this.write(writer, '\nSET FOREIGN_KEY_CHECKS=1;\n');
     if (engine === 'sqlite') await this.write(writer, '\nCOMMIT;\nPRAGMA foreign_keys=ON;\n');
   }
 
   private qualifyTable(context: DatabaseExportContext & { sgbd: DatabaseExportEngine }, tableName: string): string {
     const table = this.quoteIdentifierForEngine(context.sgbd, tableName);
-    const namespace = context.sgbd === 'mysql' ? context.database : context.schema;
+    const namespace = isMySqlFamily(context.sgbd) ? context.database : context.schema;
     return namespace ? `${this.quoteIdentifierForEngine(context.sgbd, namespace)}.${table}` : table;
   }
 
   private quoteIdentifierForEngine(engine: DatabaseExportEngine, identifier: string): string {
-    if (engine === 'mysql') return quoteIdentifier(identifier, '`');
+    if (isMySqlFamily(engine)) return quoteIdentifier(identifier, '`');
     if (engine === 'sqlserver') return quoteSqlServerIdentifier(identifier);
     return quoteIdentifier(identifier, '"');
   }
 
   private quoteCatalogString(engine: DatabaseExportEngine, value: string): string {
-    const escaped = engine === 'mysql' ? value.replaceAll('\\', '\\\\') : value;
+    const escaped = isMySqlFamily(engine) ? value.replaceAll('\\', '\\\\') : value;
     return quoteSqlString(escaped);
   }
 

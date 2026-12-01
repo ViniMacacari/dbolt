@@ -51,6 +51,9 @@ describe('database object groups', () => {
     expect(getEngineObjectGroups('Hana')).toContain('sequences')
     expect(getEngineObjectGroups('Oracle')).toContain('packages')
     expect(getEngineObjectGroups('Oracle')).not.toContain('events')
+    expect(getEngineObjectGroups('MariaDB')).toContain('sequences')
+    expect(getEngineObjectGroups('MariaDB')).toContain('events')
+    expect(getEngineObjectGroups('MySQL')).not.toContain('sequences')
   })
 
   it('shows unsupported groups only when they have objects', () => {
