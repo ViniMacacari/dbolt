@@ -42,7 +42,7 @@
     </div>
 
     <div class="info table-info-panel">
-        <div *ngIf="showData" class="data-panel">
+        <div *ngIf="showData" class="data-panel" @fadeIn>
             <app-table-query [query]="dataRows" [columns]="dataColumns" [rowLimit]="dataFetchSize"
                 [totalRows]="dataTotalRows" [isSelectResult]="true" [executedSql]="dataErrorMessage ? '' : getTableDataSql()"
                 [dbContext]="tabInfo?.dbInfo || data" [resultHeight]="dataResultHeight" [isExpanded]="true"
@@ -57,11 +57,11 @@
             </app-table-query>
         </div>
 
-        <div *ngIf="!showData && !showDDL" class="metadata-panel">
-            <p class="metadata-status" *ngIf="isLoadingMetadata">{{ t('tableInfo.loadingMetadata') }}</p>
-            <p class="metadata-status error" *ngIf="metadataError">{{ metadataError }}</p>
+        <div *ngIf="!showData && !showDDL" class="metadata-panel" @fadeIn>
+            <p class="metadata-status" *ngIf="isLoadingMetadata" @fadeIn>{{ t('tableInfo.loadingMetadata') }}</p>
+            <p class="metadata-status error" *ngIf="metadataError" @fadeIn>{{ metadataError }}</p>
 
-            <div #metadataGridWrapper class="metadata-grid-wrapper" *ngIf="!isLoadingMetadata && !metadataError">
+            <div #metadataGridWrapper class="metadata-grid-wrapper" *ngIf="!isLoadingMetadata && !metadataError" @fadeIn>
                 <ag-grid-angular class="metadata-grid" [style.height]="metadataGridHeight" [rowData]="activeRows"
                     [columnDefs]="columnDefs" [defaultColDef]="defaultColDef" [domLayout]="'normal'" [rowBuffer]="30"
                     [suppressRowVirtualisation]="false" [suppressColumnVirtualisation]="false" [animateRows]="false"
@@ -72,7 +72,7 @@
                 </ag-grid-angular>
             </div>
 
-            <p class="metadata-status" *ngIf="!isLoadingMetadata && !metadataError && activeRows.length === 0">
+            <p class="metadata-status" *ngIf="!isLoadingMetadata && !metadataError && activeRows.length === 0" @fadeIn>
                 {{ t('tableInfo.noMetadataFound') }}
             </p>
         </div>
