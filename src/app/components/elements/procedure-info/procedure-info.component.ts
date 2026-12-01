@@ -67,7 +67,12 @@ export class ProcedureInfoComponent implements OnInit, OnChanges {
     this.ddl = ''
 
     try {
-      const ddl = await this.databaseMetadata.loadProcedureDDL(context, this.elementName)
+      const ddl = await this.databaseMetadata.loadObjectDDL(
+        context,
+        this.elementName,
+        String(this.tabInfo?.info?.objectType || 'procedure').toLowerCase(),
+        this.tabInfo?.info?.table || ''
+      )
 
       if (requestId !== this.ddlRequestId) return
 
