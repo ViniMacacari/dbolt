@@ -9,6 +9,7 @@ import {
   getEngineObjectGroups,
   isDatabaseObjectGroup
 } from '../../../utils/database-object-groups'
+import { fadeIn, fadeInOut } from '../../../animations/dbolt-animations'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -46,7 +47,8 @@ const GROUPS_WITH_TABLE_COLUMN: ObjectGroup[] = ['indexes', 'triggers']
   imports: [CommonModule, ToastComponent, AgGridAngular],
   templateUrl: './db-info.component.html',
   styleUrl: './db-info.component.scss',
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
+  animations: [fadeIn, fadeInOut]
 })
 export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() data: any
