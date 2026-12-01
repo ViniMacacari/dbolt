@@ -101,6 +101,8 @@ export const enTranslations: TranslationCatalog = {
   'generic.search': 'Search...',
 
   'loading.default': 'Connecting to database...',
+  'loading.dismiss': 'Keep using the app',
+  'loading.dismissHint': 'This is taking longer than usual. It will keep running in the background.',
 
   'applicationMenu.ariaLabel': 'Application menu',
   'applicationMenu.file': 'File',
