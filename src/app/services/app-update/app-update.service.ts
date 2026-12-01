@@ -26,6 +26,10 @@ export class AppUpdateService {
       return null
     }
 
+    if (await this.installedVersion.isBetaBuild()) {
+      return null
+    }
+
     const [currentVersion, platformInfo, manifest] = await Promise.all([
       this.installedVersion.getInstalledVersion(),
       this.manifestService.getPlatformInfo(),
