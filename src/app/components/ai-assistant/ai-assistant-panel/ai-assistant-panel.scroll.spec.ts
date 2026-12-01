@@ -128,8 +128,78 @@ describe('AiAssistantPanelComponent conversation scrolling', () => {
       false,
       jasmine.any(Function),
       jasmine.any(AbortSignal),
-      jasmine.objectContaining({ use: true })
+      jasmine.objectContaining({ use: true }),
+      jasmine.objectContaining({
+        onThinking: jasmine.any(Function),
+        onAnswer: jasmine.any(Function),
+        onAnswerReset: jasmine.any(Function)
+      })
     )
+  })
+
+  it('streams reasoning and answer deltas and keeps the reasoning on the saved answer', async () => {
+    const conversationId = 'conversation-stream'
+    const chatService = {
+      sendMessage: jasmine.createSpy().and.callFake(async (...args: any[]) => {
+        const handlers = args[7]
+        handlers.onThinking('**Reading** the request.')
+        handlers.onAnswer('{"databaseActions"')
+        handlers.onAnswerReset()
+        handlers.onThinking('\n\nChecking columns.')
+        handlers.onAnswer('Final answer')
+        return { message: 'Final answer', model: 'example-model' }
+      })
+    }
+    const conversationsService = {
+      saveConversation: jasmine.createSpy().and.callFake(async (_id: string, messages: any[]) => ({
+        activeConversationId: conversationId,
+        conversations: [{
+          id: conversationId,
+          title: 'Example',
+          messages,
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z'
+        }]
+      }))
+    }
+    const component = new AiAssistantPanelComponent(
+      {} as any,
+      chatService as any,
+      conversationsService as any,
+      {} as any,
+      { translate: (key: string) => key } as any,
+      {} as any,
+      {} as any
+    )
+    component.settings = {
+      provider: 'openrouter',
+      baseUrl: '',
+      model: 'example-model',
+      hasApiKey: true,
+      openAiOAuthConnected: false,
+      openAiOAuthRecommendationDismissed: true,
+      limits: {
+        maxApiCallsPerMessage: 4,
+        maxDatabaseRequestsPerMessage: 4,
+        maxDatabaseRequestsPerApiCall: 2,
+        maxContextMessages: 10,
+        maxToolResultChars: 9000,
+        maxToolTranscriptChars: 18000
+      }
+    }
+    component.activeConversationId = conversationId
+
+    await component.onSend({
+      message: 'Explain the table',
+      allowDatabaseContext: false,
+      includeCurrentSql: false
+    })
+
+    const answer = component.messages[component.messages.length - 1]
+    expect(answer.content).toBe('Final answer')
+    expect(answer.reasoning).toBe('Reading the request.\n\nChecking columns.')
+    expect(component.liveReasoning).toBe('')
+    expect(component.liveAnswerMessage).toBeNull()
   })
 
   it('offers contextual SQL for explicit replacement without changing the editor automatically', async () => {

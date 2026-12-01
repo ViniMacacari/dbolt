@@ -686,6 +686,7 @@ export const enTranslations: TranslationCatalog = {
   'aiAssistant.send': 'Send',
   'aiAssistant.stop': 'Stop',
   'aiAssistant.thoughtFor': 'Thought for {seconds}s',
+  'aiAssistant.reasoningTitle': 'AI reasoning',
   'aiAssistant.retryAnswer': 'Try again',
   'aiAssistant.retryAnswerHint': 'Discards this answer and generates another one from this point of the conversation.',
   'aiAssistant.editMessage': 'Edit',

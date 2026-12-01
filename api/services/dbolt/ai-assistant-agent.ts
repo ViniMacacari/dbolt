@@ -1,4 +1,5 @@
 import AiAssistantModelClient, {
+  type AiModelCompletion,
   type AiModelMessage,
   type AiModelSystemPrompt
 } from './ai-assistant-model-client.js';
@@ -47,11 +48,31 @@ export type AiAssistantProgressStage =
 
 export type AiAssistantProgressReporter = (stage: AiAssistantProgressStage) => void;
 
+export interface AiAssistantStreamListener {
+  thinking?: (delta: string) => void;
+  answer?: (delta: string) => void;
+  answerReset?: () => void;
+  signal?: AbortSignal;
+}
+
+type AnswerGateDecision = 'pending' | 'stream' | 'hold';
+
+interface AnswerStreamGate {
+  push: (delta: string) => void;
+  streamed: () => boolean;
+}
+
+interface StreamedCompletion {
+  completion: AiModelCompletion;
+  streamedAnswer: boolean;
+}
+
 class AiAssistantAgentService {
   async chat(
     request: AiAssistantAgentChatRequest,
     settings: AiAssistantResolvedSettings,
-    reportProgress?: AiAssistantProgressReporter
+    reportProgress?: AiAssistantProgressReporter,
+    listener?: AiAssistantStreamListener
   ): Promise<AiAssistantAgentChatResult> {
     const messages = this.normalizeMessages(request.messages, settings.limits.maxContextMessages);
     const readonlyContext = this.normalizeReadonlyContext(request.readonlyContext);
@@ -75,6 +96,7 @@ class AiAssistantAgentService {
     const schemaMemoryPrompt = AiAssistantSchemaMemory.buildPromptBlock(readonlyContext)
     const databaseMemoryPrompt = this.normalizeMemoryPrompt(request.databaseMemoryPrompt);
     const executedToolCalls = new Set<string>();
+    const thinkingState = { emitted: false };
     const toolSections: string[] = [];
     let automaticSqlRecovery = '';
     let automaticSqlRecoveryAttempts = 0;
@@ -119,7 +141,7 @@ class AiAssistantAgentService {
 
       AiAssistantToolBudget.registerApiCall(budget);
 
-      const completion = await AiAssistantModelClient.complete(
+      const { completion, streamedAnswer } = await this.requestCompletion(
         settings,
         this.buildSystemPrompt(
           readonlyContext,
@@ -135,11 +157,17 @@ class AiAssistantAgentService {
           schemaMemoryPrompt,
           databaseMemoryPrompt
         ),
-        messages
+        messages,
+        thinkingState,
+        listener
       );
       lastModel = completion.model;
 
       const toolCalls = this.parseToolCalls(completion.content);
+
+      if (toolCalls.length > 0 && streamedAnswer) {
+        listener?.answerReset?.();
+      }
 
       if (toolCalls.length === 0) {
         if (
@@ -148,6 +176,10 @@ class AiAssistantAgentService {
           automaticSqlRecoveryAttempts < 2 &&
           AiAssistantToolBudget.canCallModel(budget)
         ) {
+          if (streamedAnswer) {
+            listener?.answerReset?.();
+          }
+
           automaticSqlRecoveryAttempts += 1;
           automaticSqlRecovery = [
             'DBOLT rejected the previous draft because automatic SQL replacement is enabled and it did not contain the complete replacement SQL.',
@@ -189,6 +221,85 @@ class AiAssistantAgentService {
       message: 'I could not finish the answer before the configured AI request limit. Increase the AI limits or refine the question.',
       model: lastModel
     };
+  }
+
+  private async requestCompletion(
+    settings: AiAssistantResolvedSettings,
+    systemPrompt: AiModelSystemPrompt,
+    messages: AiModelMessage[],
+    thinkingState: { emitted: boolean },
+    listener?: AiAssistantStreamListener
+  ): Promise<StreamedCompletion> {
+    if (!listener) {
+      return {
+        completion: await AiAssistantModelClient.complete(settings, systemPrompt, messages),
+        streamedAnswer: false
+      };
+    }
+
+    const gate = this.createAnswerGate(listener);
+    let reasoningStarted = false;
+    const completion = await AiAssistantModelClient.stream(settings, systemPrompt, messages, {
+      onReasoning: (delta) => {
+        if (!reasoningStarted && thinkingState.emitted) {
+          listener.thinking?.('\n\n');
+        }
+
+        reasoningStarted = true;
+        thinkingState.emitted = true;
+        listener.thinking?.(delta);
+      },
+      onText: (delta) => gate.push(delta),
+      signal: listener.signal
+    });
+
+    return { completion, streamedAnswer: gate.streamed() };
+  }
+
+  private createAnswerGate(listener: AiAssistantStreamListener): AnswerStreamGate {
+    let buffer = '';
+    let decision: AnswerGateDecision = 'pending';
+
+    return {
+      push: (delta: string): void => {
+        if (decision === 'hold' || !delta) return;
+
+        if (decision === 'stream') {
+          listener.answer?.(delta);
+          return;
+        }
+
+        buffer += delta;
+        decision = this.decideAnswerStream(buffer);
+
+        if (decision === 'stream') {
+          listener.answer?.(buffer);
+          buffer = '';
+        }
+      },
+      streamed: (): boolean => decision === 'stream'
+    };
+  }
+
+  private decideAnswerStream(buffer: string): AnswerGateDecision {
+    const trimmed = buffer.trimStart();
+    if (!trimmed) return 'pending';
+
+    if (/^[{[]/.test(trimmed)) return 'hold';
+    if (!trimmed.startsWith('`')) return 'stream';
+    if (trimmed.length < 3) return '```'.startsWith(trimmed) ? 'pending' : 'stream';
+    if (!trimmed.startsWith('```')) return 'stream';
+
+    const newlineIndex = trimmed.indexOf('\n');
+    if (newlineIndex === -1) return 'pending';
+
+    const language = trimmed.slice(3, newlineIndex).trim().toLowerCase();
+    if (language && language !== 'json') return 'stream';
+
+    const firstContent = trimmed.slice(newlineIndex + 1).trimStart();
+    if (!firstContent) return 'pending';
+
+    return /^[{[]/.test(firstContent) ? 'hold' : 'stream';
   }
 
   private buildSystemPrompt(

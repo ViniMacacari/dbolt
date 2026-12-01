@@ -196,20 +196,37 @@ router.post('/chat/stream', async (req, res) => {
     writeEvent({ type: 'progress', stage: currentStage });
   }, 2500);
   const stopHeartbeat = (): void => clearInterval(heartbeat);
-  res.once('close', stopHeartbeat);
+  const abortController = new AbortController();
+  res.once('close', () => {
+    stopHeartbeat();
+
+    if (!res.writableFinished) {
+      abortController.abort();
+    }
+  });
 
   try {
-    const result = await AiAssistant.chat(req.body, (stage) => {
-      // Progress events intentionally contain no model output, SQL, arguments, or database results.
-      currentStage = stage;
-      writeEvent({ type: 'progress', stage });
-    });
+    const result = await AiAssistant.chat(
+      req.body,
+      (stage) => {
+        currentStage = stage;
+        writeEvent({ type: 'progress', stage });
+      },
+      {
+        thinking: (delta) => writeEvent({ type: 'thinking', delta }),
+        answer: (delta) => writeEvent({ type: 'answer', delta }),
+        answerReset: () => writeEvent({ type: 'answer-reset' }),
+        signal: abortController.signal
+      }
+    );
     writeEvent({ type: 'result', data: result });
   } catch (error: unknown) {
-    writeEvent({
-      type: 'error',
-      message: error instanceof Error ? error.message : 'Failed to request AI assistant response'
-    });
+    if (!abortController.signal.aborted) {
+      writeEvent({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Failed to request AI assistant response'
+      });
+    }
   } finally {
     stopHeartbeat();
     res.end();

@@ -90,6 +90,8 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
   thinkingSteps: AiAssistantProgressStage[] = []
   thinkingExpanded: boolean = false
   thinkingElapsedSeconds: number = 0
+  liveReasoning: string = ''
+  liveAnswerMessage: AiChatMessage | null = null
   modelOptions: AiAssistantModelOption[] = []
   modelOptionsLoading: boolean = false
   modelSaving: boolean = false
@@ -98,6 +100,16 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
   @ViewChild('messagesContainer')
   private messagesContainer?: ElementRef<HTMLDivElement>
 
+  @ViewChild('reasoningContainer')
+  private reasoningContainer?: ElementRef<HTMLDivElement>
+
+  private liveReasoningBuffer: string = ''
+  private liveAnswerBuffer: string = ''
+  private liveFlushTimer: number | null = null
+  private liveContentVersion: number = 0
+  private lastScrolledLiveVersion: number = 0
+  private readonly liveFlushIntervalMs: number = 50
+  private readonly autoScrollThresholdPx: number = 320
   private lastScrolledMessageId: string = ''
   private lastScrolledProgressStepCount: number = 0
   private readonly conversationsModalAnimationDuration: number = 180
@@ -132,12 +144,15 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
   ngOnDestroy(): void {
     this.cancelConversationsModalClose()
     this.stopThinkingElapsedTimer()
+    this.resetLiveStream()
     this.stopSending()
     this.sqlContextTargets.clear()
     this.turnOptions.clear()
   }
 
   ngAfterViewChecked(): void {
+    this.syncLiveScroll()
+
     const lastMessage = this.messages[this.messages.length - 1]
     const messageChanged = Boolean(lastMessage && lastMessage.id !== this.lastScrolledMessageId)
     const progressChanged = this.sending && this.thinkingSteps.length !== this.lastScrolledProgressStepCount
@@ -408,6 +423,7 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
     this.sending = true
     this.thinkingSteps = ['analyzing-request']
     this.thinkingExpanded = false
+    this.resetLiveStream()
     this.startThinkingElapsedTimer()
     this.errorMessage = ''
 
@@ -425,10 +441,16 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
         {
           use: options.useDatabaseKnowledge,
           scope: this.buildDatabaseMemoryScope()
+        },
+        {
+          onThinking: (delta) => this.appendLiveReasoning(delta),
+          onAnswer: (delta) => this.appendLiveAnswer(delta),
+          onAnswerReset: () => this.resetLiveAnswer()
         }
       )
       const assistantMessage = this.createMessage('assistant', response.message)
       assistantMessage.thinkingSeconds = this.getElapsedThinkingSeconds()
+      assistantMessage.reasoning = this.toPlainReasoning(this.liveReasoningBuffer) || undefined
       if (currentSqlTarget) {
         this.sqlContextTargets.set(assistantMessage.id, currentSqlTarget)
       }
@@ -458,8 +480,82 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
       this.stopRequested = false
       this.sending = false
       this.stopThinkingElapsedTimer()
+      this.resetLiveStream()
       this.thinkingSteps = []
       this.lastScrolledProgressStepCount = 0
+    }
+  }
+
+  private appendLiveReasoning(delta: string): void {
+    this.liveReasoningBuffer += delta
+    this.scheduleLiveFlush()
+  }
+
+  private appendLiveAnswer(delta: string): void {
+    this.liveAnswerBuffer += delta
+    this.scheduleLiveFlush()
+  }
+
+  private resetLiveAnswer(): void {
+    this.liveAnswerBuffer = ''
+    this.scheduleLiveFlush()
+  }
+
+  private scheduleLiveFlush(): void {
+    if (this.liveFlushTimer !== null) return
+
+    this.liveFlushTimer = window.setTimeout(() => {
+      this.liveFlushTimer = null
+      this.flushLiveStream()
+    }, this.liveFlushIntervalMs)
+  }
+
+  private toPlainReasoning(value: string): string {
+    return value.replace(/\*\*(.+?)\*\*/g, '$1').trim()
+  }
+
+  private flushLiveStream(): void {
+    this.liveReasoning = this.toPlainReasoning(this.liveReasoningBuffer)
+    this.liveAnswerMessage = this.liveAnswerBuffer.trim()
+      ? {
+        id: 'ai-live-answer',
+        role: 'assistant',
+        content: this.liveAnswerBuffer,
+        createdAt: this.liveAnswerMessage?.createdAt || new Date().toISOString()
+      }
+      : null
+    this.liveContentVersion++
+  }
+
+  private resetLiveStream(): void {
+    if (this.liveFlushTimer !== null) {
+      window.clearTimeout(this.liveFlushTimer)
+      this.liveFlushTimer = null
+    }
+
+    this.liveReasoningBuffer = ''
+    this.liveAnswerBuffer = ''
+    this.liveReasoning = ''
+    this.liveAnswerMessage = null
+    this.lastScrolledLiveVersion = this.liveContentVersion
+  }
+
+  private syncLiveScroll(): void {
+    if (this.liveContentVersion === this.lastScrolledLiveVersion) return
+
+    this.lastScrolledLiveVersion = this.liveContentVersion
+
+    const reasoning = this.reasoningContainer?.nativeElement
+    if (reasoning) {
+      reasoning.scrollTop = reasoning.scrollHeight
+    }
+
+    const container = this.messagesContainer?.nativeElement
+    if (!container) return
+
+    const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight
+    if (distanceFromBottom <= this.autoScrollThresholdPx) {
+      container.scrollTop = container.scrollHeight
     }
   }
 

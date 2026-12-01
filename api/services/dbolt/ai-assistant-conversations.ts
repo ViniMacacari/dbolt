@@ -9,6 +9,7 @@ const MAX_MESSAGES_PER_CONVERSATION = 120;
 const MAX_TITLE_LENGTH = 60;
 const MAX_MESSAGE_LENGTH = 20000;
 const MAX_THINKING_SECONDS = 86400;
+const MAX_REASONING_LENGTH = 20000;
 
 export type AiAssistantConversationRole = 'user' | 'assistant';
 
@@ -19,6 +20,7 @@ export interface AiAssistantConversationMessage {
   createdAt: string;
   error?: boolean;
   thinkingSeconds?: number;
+  reasoning?: string;
 }
 
 export interface AiAssistantConversation {
@@ -232,8 +234,17 @@ class AiAssistantConversationsService {
       content,
       createdAt: this.normalizeDate(record['createdAt']),
       error: record['error'] === true ? true : undefined,
-      thinkingSeconds: this.normalizeThinkingSeconds(record['thinkingSeconds'])
+      thinkingSeconds: this.normalizeThinkingSeconds(record['thinkingSeconds']),
+      reasoning: this.normalizeReasoning(record['reasoning'])
     };
+  }
+
+  private normalizeReasoning(value: unknown): string | undefined {
+    if (typeof value !== 'string' || !value.trim()) {
+      return undefined;
+    }
+
+    return value.trim().slice(0, MAX_REASONING_LENGTH);
   }
 
   private normalizeThinkingSeconds(value: unknown): number | undefined {

@@ -1,6 +1,7 @@
 import AiAssistantAgent, {
   type AiAssistantAgentChatMessage,
-  type AiAssistantProgressReporter
+  type AiAssistantProgressReporter,
+  type AiAssistantStreamListener
 } from './ai-assistant-agent.js';
 import AiAssistantSettings from './ai-assistant-settings.js';
 import DatabaseMemory from './database-memory.js';
@@ -27,7 +28,8 @@ export interface AiAssistantChatResult {
 class AiAssistantService {
   async chat(
     request: AiAssistantChatRequest,
-    reportProgress?: AiAssistantProgressReporter
+    reportProgress?: AiAssistantProgressReporter,
+    listener?: AiAssistantStreamListener
   ): Promise<AiAssistantChatResult> {
     const settings = await AiAssistantSettings.getResolvedSettings();
     const databaseMemoryPrompt = request.useDatabaseMemory === false
@@ -37,7 +39,8 @@ class AiAssistantService {
     return await AiAssistantAgent.chat(
       { ...request, databaseMemoryPrompt },
       settings,
-      reportProgress
+      reportProgress,
+      listener
     );
   }
 }

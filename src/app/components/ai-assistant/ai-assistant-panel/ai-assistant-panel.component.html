@@ -114,7 +114,15 @@
                         <span>{{ getThinkingStepLabel(step) }}</span>
                     </li>
                 </ol>
+
+                <div #reasoningContainer class="thinking-reasoning" *ngIf="liveReasoning"
+                    [attr.aria-label]="t('aiAssistant.reasoningTitle')">{{ liveReasoning }}</div>
             </div>
+        </div>
+
+        <div class="live-answer" *ngIf="sending && liveAnswerMessage" aria-live="polite">
+            <app-ai-chat-message [message]="liveAnswerMessage" [actionsDisabled]="true" [streaming]="true">
+            </app-ai-chat-message>
         </div>
     </div>
 
