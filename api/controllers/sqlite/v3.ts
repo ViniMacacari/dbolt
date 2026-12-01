@@ -7,7 +7,7 @@ import SQuerySQLiteV3 from '../../services/queries/sqlite/v3.js';
 import ListObjectsSQLiteV3 from '../../services/database-info/sqlite/v3.js';
 import DiagramSQLiteV3 from '../../services/diagrams/sqlite/v3.js';
 import DatabaseVersionService from '../../services/database-version/database-version.js';
-import { sendBadRequest, sendInternalError, sendServiceResult } from '../../utils/http.js';
+import { sendBadRequest, sendInternalError, sendQueryResult, sendServiceResult } from '../../utils/http.js';
 import { getConnectionKey, getQueryString } from '../../utils/request-context.js';
 
 import type {
@@ -110,7 +110,7 @@ class CSQLiteV3 {
   ): Promise<void> {
     try {
       const result = await SQuerySQLiteV3.query(req.body.sql, req.body.maxLines, req.body.connectionKey);
-      sendServiceResult(res, result);
+      sendQueryResult(req, res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
     }
