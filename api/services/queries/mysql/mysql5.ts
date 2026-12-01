@@ -17,8 +17,9 @@ import type {
 
 type CountRow = QueryRow & { TOTAL_ROWS: number | null };
 
-class SQueryMySQLV1 {
-  private readonly db = new MySQLV1();
+export class SQueryMySQLV1 {
+  constructor(private readonly db: MySQLV1 = new MySQLV1()) { }
+
 
   async query(
     sql: string,
@@ -36,7 +37,7 @@ class SQueryMySQLV1 {
         const countResult = (await this.db.executeQuery(countSql, [], connectionKey)) as CountRow[];
         totalRows = countResult[0]?.TOTAL_ROWS ?? null;
       } catch (error: unknown) {
-        console.warn('Unable to count MySQL query rows. Running main query without total row count.', error);
+        console.warn(`Unable to count ${this.db.engine} query rows. Running main query without total row count.`, error);
       }
     }
 
