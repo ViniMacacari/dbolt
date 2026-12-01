@@ -27,6 +27,56 @@ interface AnthropicSystemBlock {
 export interface AiModelCompletion {
   content: string;
   model: string;
+  reasoning?: string;
+}
+
+export interface AiModelStreamHandlers {
+  onReasoning?: (delta: string) => void;
+  onText?: (delta: string) => void;
+  signal?: AbortSignal;
+}
+
+interface ServerSentEvent {
+  event?: string;
+  data: string;
+}
+
+interface ChatCompletionStreamChunk {
+  model?: string;
+  error?: ChatCompletionError;
+  choices?: Array<{
+    finish_reason?: string | null;
+    native_finish_reason?: string | null;
+    error?: ChatCompletionError;
+    delta?: {
+      content?: string | null;
+      reasoning?: string | null;
+      reasoning_content?: string | null;
+      tool_calls?: Array<{
+        index?: number;
+        function?: {
+          name?: string;
+          arguments?: string;
+        };
+      }>;
+    };
+  }>;
+}
+
+interface OpenAiOAuthStreamEvent {
+  type?: string;
+  delta?: string;
+  item?: {
+    type?: string;
+    name?: string;
+    arguments?: unknown;
+  };
+  response?: OpenAiOAuthResponsesResponse & {
+    error?: { message?: string } | null;
+    incomplete_details?: { reason?: string } | null;
+  };
+  message?: string;
+  error?: { message?: string } | null;
 }
 
 interface ChatCompletionResponse {
@@ -162,6 +212,327 @@ class AiAssistantModelClient {
       {},
       0.2
     );
+  }
+
+  supportsStreaming(provider: AiAssistantProvider): boolean {
+    return provider === 'openai-oauth' || provider === 'openrouter';
+  }
+
+  async stream(
+    settings: AiAssistantResolvedSettings,
+    systemPrompt: AiModelSystemPrompt,
+    messages: AiModelMessage[],
+    handlers: AiModelStreamHandlers = {}
+  ): Promise<AiModelCompletion> {
+    if (!this.supportsStreaming(settings.provider)) {
+      const completion = await this.complete(settings, systemPrompt, messages);
+      handlers.onText?.(completion.content);
+      return completion;
+    }
+
+    const plainPrompt = this.toPlainSystemPrompt(systemPrompt);
+
+    if (settings.provider === 'openai-oauth') {
+      return await this.streamWithOpenAiOAuth(settings.model, plainPrompt, messages, handlers);
+    }
+
+    return await this.streamWithOpenRouter(
+      settings.baseUrl,
+      settings.model,
+      settings.apiKey,
+      plainPrompt,
+      messages,
+      handlers
+    );
+  }
+
+  private async streamWithOpenAiOAuth(
+    model: string,
+    systemPrompt: string,
+    messages: AiModelMessage[],
+    handlers: AiModelStreamHandlers
+  ): Promise<AiModelCompletion> {
+    const transport = await OpenAiOAuth.getTransport();
+    const buildBody = (includeReasoningSummary: boolean): string => JSON.stringify({
+      model,
+      instructions: systemPrompt,
+      input: this.normalizeChatMessages(messages).map((message) => ({
+        role: message.role,
+        content: message.content
+      })),
+      max_output_tokens: MAX_OUTPUT_TOKENS,
+      store: false,
+      stream: true,
+      ...(includeReasoningSummary ? { reasoning: { summary: 'auto' } } : {})
+    });
+    const request = async (includeReasoningSummary: boolean): Promise<Response> => await transport.request('/v1/responses', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream'
+      },
+      body: buildBody(includeReasoningSummary),
+      signal: handlers.signal
+    });
+
+    let response = await request(true);
+
+    if (!response.ok) {
+      const errorMessage = await this.extractErrorMessage(response);
+      if (!this.isUnsupportedReasoningError(errorMessage)) {
+        throw new Error(errorMessage);
+      }
+
+      response = await request(false);
+      if (!response.ok) {
+        throw new Error(await this.extractErrorMessage(response));
+      }
+    }
+
+    if (!response.body) {
+      throw new Error('OpenAI OAuth did not return a response stream.');
+    }
+
+    let content = '';
+    let reasoning = '';
+    let resolvedModel = model;
+    let completedResponse: OpenAiOAuthResponsesResponse | null = null;
+    const calls: NativeDatabaseActionCall[] = [];
+    const appendReasoning = (delta: string): void => {
+      reasoning += delta;
+      handlers.onReasoning?.(delta);
+    };
+
+    for await (const event of this.readServerSentEvents(response.body)) {
+      const payload = this.parseStreamPayload<OpenAiOAuthStreamEvent>(event.data);
+      if (!payload) continue;
+
+      const type = payload.type || event.event || '';
+
+      if (type === 'response.output_text.delta' && payload.delta) {
+        content += payload.delta;
+        handlers.onText?.(payload.delta);
+      } else if (
+        (type === 'response.reasoning_summary_text.delta' || type === 'response.reasoning_text.delta') &&
+        payload.delta
+      ) {
+        appendReasoning(payload.delta);
+      } else if (type === 'response.reasoning_summary_part.added' && reasoning.trim()) {
+        appendReasoning('\n\n');
+      } else if (type === 'response.output_item.done' && payload.item?.type === 'function_call' && payload.item.name) {
+        calls.push({
+          name: payload.item.name,
+          arguments: this.parseNativeCallArguments(payload.item.arguments)
+        });
+      } else if (type === 'response.completed' || type === 'response.incomplete') {
+        completedResponse = payload.response || null;
+        resolvedModel = payload.response?.model || resolvedModel;
+      } else if (type === 'response.failed' || type === 'error') {
+        throw new Error(
+          payload.response?.error?.message ||
+          payload.error?.message ||
+          payload.message ||
+          'OpenAI OAuth returned an error while streaming the response.'
+        );
+      }
+    }
+
+    const finalContent = content.trim() ||
+      (completedResponse ? this.readOpenAiOAuthOutput(completedResponse) : '') ||
+      this.buildDatabaseActionsJson(calls);
+
+    if (!finalContent) {
+      throw new Error('OpenAI OAuth did not return a valid response.');
+    }
+
+    return {
+      content: finalContent,
+      model: resolvedModel,
+      reasoning: reasoning.trim() || undefined
+    };
+  }
+
+  private async streamWithOpenRouter(
+    baseUrl: string,
+    model: string,
+    apiKey: string,
+    systemPrompt: string,
+    messages: AiModelMessage[],
+    handlers: AiModelStreamHandlers
+  ): Promise<AiModelCompletion> {
+    const request = async (includeReasoning: boolean): Promise<Response> => await fetch(baseUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        'X-OpenRouter-Title': 'DBOLT Database Manager'
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...this.normalizeChatMessages(messages)
+        ],
+        max_tokens: MAX_OUTPUT_TOKENS,
+        stream: true,
+        ...(includeReasoning ? { reasoning: { effort: 'medium', exclude: false } } : {})
+      }),
+      signal: handlers.signal
+    });
+
+    let response = await request(true);
+
+    if (!response.ok) {
+      const errorMessage = await this.extractErrorMessage(response);
+      if (!this.isUnsupportedReasoningError(errorMessage)) {
+        throw new Error(errorMessage);
+      }
+
+      response = await request(false);
+      if (!response.ok) {
+        throw new Error(await this.extractErrorMessage(response));
+      }
+    }
+
+    if (!response.body) {
+      throw new Error('OpenRouter did not return a response stream.');
+    }
+
+    let content = '';
+    let reasoning = '';
+    let resolvedModel = model;
+    const toolCalls = new Map<number, { name: string; arguments: string }>();
+
+    for await (const event of this.readServerSentEvents(response.body)) {
+      if (event.data.trim() === '[DONE]') break;
+
+      const chunk = this.parseStreamPayload<ChatCompletionStreamChunk>(event.data);
+      if (!chunk) continue;
+
+      const chunkError = this.formatProviderError(chunk.error) ||
+        this.formatProviderError(chunk.choices?.[0]?.error);
+      if (chunkError) {
+        throw new Error(chunkError);
+      }
+
+      resolvedModel = chunk.model || resolvedModel;
+      const choice = chunk.choices?.[0];
+      const delta = choice?.delta;
+
+      const reasoningDelta = delta?.reasoning || delta?.reasoning_content;
+      if (reasoningDelta) {
+        reasoning += reasoningDelta;
+        handlers.onReasoning?.(reasoningDelta);
+      }
+
+      if (delta?.content) {
+        content += delta.content;
+        handlers.onText?.(delta.content);
+      }
+
+      for (const toolCall of delta?.tool_calls || []) {
+        const index = toolCall.index ?? 0;
+        const current = toolCalls.get(index) || { name: '', arguments: '' };
+        current.name += toolCall.function?.name || '';
+        current.arguments += toolCall.function?.arguments || '';
+        toolCalls.set(index, current);
+      }
+
+      if (choice?.finish_reason === 'error') {
+        throw new Error([
+          'Provider returned error',
+          choice.native_finish_reason ? `Native finish reason: ${choice.native_finish_reason}` : ''
+        ].filter(Boolean).join(' - '));
+      }
+    }
+
+    const nativeCallJson = this.buildDatabaseActionsJson(
+      [...toolCalls.values()]
+        .filter((call) => call.name)
+        .map((call) => ({ name: call.name, arguments: this.parseNativeCallArguments(call.arguments) }))
+    );
+    const finalContent = content.trim() || nativeCallJson;
+
+    if (!finalContent) {
+      throw new Error('The AI did not return a valid response.');
+    }
+
+    return {
+      content: finalContent,
+      model: resolvedModel,
+      reasoning: reasoning.trim() || undefined
+    };
+  }
+
+  private isUnsupportedReasoningError(message: string): boolean {
+    const normalized = message.toLowerCase();
+    return normalized.includes('reasoning') &&
+      (normalized.includes('unsupported') ||
+        normalized.includes('not supported') ||
+        normalized.includes('unknown parameter') ||
+        normalized.includes('unrecognized') ||
+        normalized.includes('invalid'));
+  }
+
+  private parseStreamPayload<T>(data: string): T | null {
+    const trimmed = data.trim();
+    if (!trimmed || trimmed === '[DONE]') return null;
+
+    try {
+      return JSON.parse(trimmed) as T;
+    } catch (_error: unknown) {
+      return null;
+    }
+  }
+
+  private async *readServerSentEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<ServerSentEvent> {
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\r\n?/g, '\n');
+
+        let boundary = buffer.indexOf('\n\n');
+        while (boundary !== -1) {
+          const event = this.parseServerSentEvent(buffer.slice(0, boundary));
+          buffer = buffer.slice(boundary + 2);
+          if (event) yield event;
+          boundary = buffer.indexOf('\n\n');
+        }
+
+        if (done) break;
+      }
+
+      const lastEvent = this.parseServerSentEvent(buffer);
+      if (lastEvent) yield lastEvent;
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
+  private parseServerSentEvent(block: string): ServerSentEvent | null {
+    const dataLines: string[] = [];
+    let eventName: string | undefined;
+
+    for (const line of block.split('\n')) {
+      if (!line || line.startsWith(':')) continue;
+
+      const separator = line.indexOf(':');
+      const field = separator === -1 ? line : line.slice(0, separator);
+      const value = separator === -1 ? '' : line.slice(separator + 1).replace(/^ /, '');
+
+      if (field === 'data') {
+        dataLines.push(value);
+      } else if (field === 'event') {
+        eventName = value;
+      }
+    }
+
+    return dataLines.length ? { event: eventName, data: dataLines.join('\n') } : null;
   }
 
   private toPlainSystemPrompt(systemPrompt: AiModelSystemPrompt): string {
