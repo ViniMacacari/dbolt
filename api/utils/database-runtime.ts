@@ -71,6 +71,12 @@ const CONNECTION_LOST_PATTERNS = [
   'enetunreach',
   'enetdown',
   'epipe',
+  'njs-500',
+  'njs-503',
+  'dpi-1080',
+  'ora-03113',
+  'ora-03114',
+  'ora-03135',
   '-10807',
   '-10709',
   '-10108'
