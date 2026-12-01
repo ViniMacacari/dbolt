@@ -1,32 +1,14 @@
 <div class="code-editor-container db-info-container d-flex h-100 gap-2">
     <div class="editor-toolbar d-flex align-items-center flex-column">
-        <button class="btn" [ngClass]="{ 'active': activeGroup === 'tables' }" (click)="filterTables()">
-            <img src="icons/table.png" [title]="t('dbInfo.tables')" height="15px">
-            {{ t('dbInfo.tables') }} <small>{{ data?.tables?.length || 0 }}</small>
-        </button>
+        <ng-container *ngFor="let group of visibleGroups; trackBy: trackGroup">
+            <button class="btn" [ngClass]="{ 'active': activeGroup === group }" (click)="selectGroup(group)">
+                <img [src]="groupConfig[group].icon" [title]="t(groupConfig[group].labelKey)" height="15px">
+                <span class="group-label">{{ t(groupConfig[group].labelKey) }}</span>
+                <small>{{ getGroupCount(group) }}</small>
+            </button>
 
-        <div class="separator"></div>
-
-        <button class="btn" [ngClass]="{ 'active': activeGroup === 'views' }" (click)="filterViews()">
-            <img src="icons/view.png" [title]="t('dbInfo.views')" height="15px">
-            {{ t('dbInfo.views') }} <small>{{ data?.views?.length || 0 }}</small>
-        </button>
-
-        <div class="separator"></div>
-
-        <button class="btn" [ngClass]="{ 'active': activeGroup === 'procedures' }" (click)="filterProcedures()">
-            <img src="icons/procedure.png" [title]="t('dbInfo.procedures')" height="15px">
-            {{ t('dbInfo.procedures') }} <small>{{ data?.procedures?.length || 0 }}</small>
-        </button>
-
-        <div class="separator"></div>
-
-        <button class="btn" [ngClass]="{ 'active': activeGroup === 'indexes' }" (click)="filterIndexes()">
-            <img src="icons/index.png" [title]="t('dbInfo.indexes')" height="15px">
-            {{ t('dbInfo.indexes') }} <small>{{ data?.indexes?.length || 0 }}</small>
-        </button>
-
-        <div class="separator"></div>
+            <div class="separator"></div>
+        </ng-container>
 
         <button class="btn" (click)="openDiagram()">
             <img src="icons/diagram.png" [title]="t('diagram.title')" height="15px">

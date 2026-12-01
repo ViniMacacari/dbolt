@@ -20,7 +20,10 @@ export class AiDatabaseContextService {
 
     const tables = this.getObjectList(schemaData['tables'])
     const views = this.getObjectList(schemaData['views'])
-    const procedures = this.getObjectList(schemaData['procedures'])
+    const procedures = [
+      ...this.getObjectList(schemaData['procedures']),
+      ...this.getObjectList(schemaData['functions'])
+    ]
     const indexes = this.getObjectList(schemaData['indexes'])
 
     return {
@@ -65,7 +68,8 @@ export class AiDatabaseContextService {
       schemaData['connection'] ||
       this.asArray(schemaData['tables']).length ||
       this.asArray(schemaData['views']).length ||
-      this.asArray(schemaData['procedures']).length
+      this.asArray(schemaData['procedures']).length ||
+      this.asArray(schemaData['functions']).length
     )
   }
 

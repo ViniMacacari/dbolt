@@ -36,6 +36,11 @@ import { AiDatabaseContextService } from '../../services/ai-assistant/ai-databas
 import { DatabaseMemoryChatComponent } from '../../components/database-memory/database-memory-chat/database-memory-chat.component'
 import { DatabaseMemoryService } from '../../services/database-memory/database-memory.service'
 import { DatabaseMemoryScope } from '../../services/database-memory/database-memory.model'
+import {
+  DATABASE_OBJECT_GROUPS,
+  createEmptyDatabaseObjectGroups,
+  groupDatabaseObjectRows
+} from '../../utils/database-object-groups'
 
 @Component({
   selector: 'app-database-manager',
@@ -1026,11 +1031,13 @@ export class DatabaseManagerComponent implements OnDestroy {
     const sourceContext = event?.context || event?.info || this.tabsComponent.getActiveTab()?.dbInfo || this.selectedSchemaDB
     const objectType = String(event.type || event.objectType || '').toLowerCase()
 
-    if (objectType === 'procedure' || objectType === 'function') {
+    if (!['table', 'view', 'materialized_view'].includes(objectType) && objectType) {
       this.tabsComponent.newTab('procedure', {
         name: (event.name || event.NAME),
         info: sourceContext,
-        context: sourceContext
+        context: sourceContext,
+        objectType,
+        table: event.table || undefined
       }, (event.name || event.NAME))
       return
     }
@@ -1237,10 +1244,7 @@ export class DatabaseManagerComponent implements OnDestroy {
 
   private createDatabaseObjectsState(context: any, source: any, state: any = {}): any {
     return {
-      tables: [],
-      views: [],
-      procedures: [],
-      indexes: [],
+      ...createEmptyDatabaseObjectGroups(),
       connection: this.buildDatabaseObjectsConnection(context, source),
       ...state
     }
@@ -1291,25 +1295,18 @@ export class DatabaseManagerComponent implements OnDestroy {
   }
 
   private normalizeDatabaseObjects(response: any): any {
-    const groupedResult = {
-      tables: [...(response.tables || [])],
-      views: [...(response.views || [])],
-      procedures: [...(response.procedures || [])],
-      indexes: [...(response.indexes || [])],
-      connection: {}
+    if (Array.isArray(response.data) && response.data.length) {
+      return {
+        ...groupDatabaseObjectRows(response.data),
+        connection: {}
+      }
     }
 
-    if (groupedResult.tables.length || groupedResult.views.length || groupedResult.procedures.length || groupedResult.indexes.length) {
-      return groupedResult
-    }
-
-    const data = response.data || []
-    data.forEach((item: any) => {
-      if (item.type === 'table') groupedResult.tables.push(item)
-      else if (item.type === 'view') groupedResult.views.push(item)
-      else if (item.type === 'procedure' || item.type === 'function') groupedResult.procedures.push(item)
-      else if (item.type === 'index') groupedResult.indexes.push(item)
+    const groupedResult: any = createEmptyDatabaseObjectGroups()
+    DATABASE_OBJECT_GROUPS.forEach((group) => {
+      groupedResult[group] = [...(response[group] || [])]
     })
+    groupedResult.connection = {}
 
     return groupedResult
   }

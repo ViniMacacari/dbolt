@@ -165,7 +165,14 @@ export type DatabaseObject = NamedDatabaseObject | IndexedDatabaseObject;
 export interface GroupedDatabaseObjects {
   tables: DatabaseObject[];
   views: DatabaseObject[];
+  materializedViews: DatabaseObject[];
   procedures: DatabaseObject[];
+  functions: DatabaseObject[];
+  triggers: DatabaseObject[];
+  sequences: DatabaseObject[];
+  synonyms: DatabaseObject[];
+  types: DatabaseObject[];
+  events: DatabaseObject[];
   indexes: DatabaseObject[];
 }
 

@@ -51,7 +51,14 @@ export function groupDatabaseObjects(data: DatabaseObject[]): GroupedDatabaseObj
   return {
     tables: data.filter((object) => object.type === 'table'),
     views: data.filter((object) => object.type === 'view'),
-    procedures: data.filter((object) => object.type === 'procedure' || object.type === 'function'),
+    materializedViews: data.filter((object) => object.type === 'materialized_view'),
+    procedures: data.filter((object) => object.type === 'procedure'),
+    functions: data.filter((object) => object.type === 'function'),
+    triggers: data.filter((object) => object.type === 'trigger'),
+    sequences: data.filter((object) => object.type === 'sequence'),
+    synonyms: data.filter((object) => object.type === 'synonym'),
+    types: data.filter((object) => object.type === 'type' || object.type === 'domain'),
+    events: data.filter((object) => object.type === 'event'),
     indexes: data.filter((object) => object.type === 'index')
   };
 }

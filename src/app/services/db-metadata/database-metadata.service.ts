@@ -41,6 +41,18 @@ export class DatabaseMetadataService {
     )
   }
 
+  async loadObjectDDL(schemaDb: any, objectName: string, objectType: string, tableName: string = ''): Promise<string> {
+    if (objectType === 'procedure' || objectType === 'function') {
+      return this.loadProcedureDDL(schemaDb, objectName)
+    }
+
+    return this.request(
+      schemaDb,
+      (context) => this.fetchObjectDDL(context, objectName, objectType, tableName),
+      (result) => !result
+    )
+  }
+
   async loadTableColumnSummary(schemaDb: any, elementName: string): Promise<TableColumnSummaryResult> {
     return this.request(
       schemaDb,
@@ -116,6 +128,16 @@ export class DatabaseMetadataService {
     const queryString = this.connectionContext.toQueryString(context)
 
     const response = await this.get(`${baseUrl}/procedure-ddl/${objectName}${queryString}`)
+
+    return response?.ddl || ''
+  }
+
+  private async fetchObjectDDL(context: any, name: string, type: string, table: string): Promise<string> {
+    const baseUrl = this.getBaseUrl(context)
+    const objectName = encodeURIComponent(name)
+    const queryString = this.connectionContext.toQueryString(context, { type, table })
+
+    const response = await this.get(`${baseUrl}/object-ddl/${objectName}${queryString}`)
 
     return response?.ddl || ''
   }

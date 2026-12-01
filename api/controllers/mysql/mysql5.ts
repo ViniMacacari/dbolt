@@ -19,6 +19,7 @@ import type {
 
 type TableNameParams = { tableName: string };
 type ProcedureNameParams = { procedureName: string };
+type ObjectNameParams = { objectName: string };
 
 class CMySQLV1 {
   async testConnection(
@@ -192,6 +193,24 @@ class CMySQLV1 {
   ): Promise<void> {
     try {
       const result = await ListObjectsMySQLV1.procedureDDL(req.params.procedureName, getConnectionKey(req));
+      sendServiceResult(res, result);
+    } catch (error: unknown) {
+      sendInternalError(res, error);
+    }
+  }
+
+  async objectDDL(req: Request<ObjectNameParams>, res: Response): Promise<void> {
+    try {
+      const type = getQueryString(req, 'type');
+      if (!type) {
+        sendBadRequest(res, 'Object type is required.');
+        return;
+      }
+
+      const result = await ListObjectsMySQLV1.objectDDL(
+        { name: req.params.objectName, type, table: getQueryString(req, 'table') },
+        getConnectionKey(req)
+      );
       sendServiceResult(res, result);
     } catch (error: unknown) {
       sendInternalError(res, error);
