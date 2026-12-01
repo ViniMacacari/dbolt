@@ -20,10 +20,10 @@
             </div>
         </div>
 
-        <p class="metadata-status" *ngIf="isLoadingObjects">{{ t('selectBuilder.loadingObjects') }}</p>
-        <p class="metadata-status" *ngIf="isLoadingColumns">{{ t('selectBuilder.loadingColumns') }}</p>
-        <p class="metadata-status" *ngIf="!isLoadingObjects && metadataInfo">{{ metadataInfo }}</p>
-        <p class="metadata-status error" *ngIf="metadataMessage">{{ metadataMessage }}</p>
+        <p class="metadata-status" *ngIf="isLoadingObjects" @fadeIn>{{ t('selectBuilder.loadingObjects') }}</p>
+        <p class="metadata-status" *ngIf="isLoadingColumns" @fadeIn>{{ t('selectBuilder.loadingColumns') }}</p>
+        <p class="metadata-status" *ngIf="!isLoadingObjects && metadataInfo" @fadeIn>{{ metadataInfo }}</p>
+        <p class="metadata-status error" *ngIf="metadataMessage" @fadeIn>{{ metadataMessage }}</p>
 
         <datalist [id]="objectListId">
             <option *ngFor="let objectName of visibleObjectOptions" [value]="objectName"></option>
@@ -81,9 +81,9 @@
                         </div>
                     </div>
 
-                    <div class="empty-state" *ngIf="joins.length === 0">{{ t('selectBuilder.noJoins') }}</div>
+                    <div class="empty-state" *ngIf="joins.length === 0" @fadeIn>{{ t('selectBuilder.noJoins') }}</div>
 
-                    <div class="join-row" *ngFor="let join of joins; trackBy: trackJoin">
+                    <div class="join-row" *ngFor="let join of joins; trackBy: trackJoin" @listItemInOut>
                         <select [(ngModel)]="join.type" (ngModelChange)="onStateChange()">
                             <option *ngFor="let joinType of joinTypes" [ngValue]="joinType">{{ joinType }}</option>
                         </select>
@@ -113,9 +113,9 @@
                         <button type="button" class="section-button" (click)="addFilter()">{{ t('selectBuilder.filter') }}</button>
                     </div>
 
-                    <div class="empty-state" *ngIf="filters.length === 0">{{ t('selectBuilder.noFilters') }}</div>
+                    <div class="empty-state" *ngIf="filters.length === 0" @fadeIn>{{ t('selectBuilder.noFilters') }}</div>
 
-                    <div class="filter-row" *ngFor="let filter of filters; let i = index; trackBy: trackFilter">
+                    <div class="filter-row" *ngFor="let filter of filters; let i = index; trackBy: trackFilter" @listItemInOut>
                         <select [(ngModel)]="filter.connector" (ngModelChange)="onStateChange()" [disabled]="i === 0">
                             <option *ngFor="let connector of filterConnectors" [ngValue]="connector">{{ connector }}</option>
                         </select>
@@ -142,7 +142,7 @@
                 </div>
 
                 <pre class="sql-preview">{{ generatedSql }}</pre>
-                <small *ngIf="copiedMessage">{{ copiedMessage }}</small>
+                <small *ngIf="copiedMessage" @fadeInOut>{{ copiedMessage }}</small>
             </aside>
         </div>
     </div>
