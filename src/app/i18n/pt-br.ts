@@ -101,6 +101,8 @@ export const ptBrTranslations: TranslationCatalog = {
   'generic.search': 'Buscar...',
 
   'loading.default': 'Conectando ao banco de dados...',
+  'loading.dismiss': 'Continuar usando o app',
+  'loading.dismissHint': 'Está demorando mais que o normal. A operação continua em segundo plano.',
 
   'applicationMenu.ariaLabel': 'Menu da aplicação',
   'applicationMenu.file': 'Arquivo',
