@@ -1,4 +1,4 @@
-import MySQLV1 from '../../../models/mysql/mysql5.js';
+import MySQLV1, { type MySqlFamilyEngine } from '../../../models/mysql/mysql5.js';
 import { getErrorMessage } from '../../../utils/errors.js';
 
 import type {
@@ -6,12 +6,14 @@ import type {
   DatabaseConnectionConfig
 } from '../../../types.js';
 
-class SMySQLV1 {
+export class SMySQLV1 {
+  constructor(private readonly engine: MySqlFamilyEngine = 'MySQL') { }
+
   async testConnection(
     config: DatabaseConnectionConfig,
     connectionKey?: string
   ): Promise<ConnectionServiceResult> {
-    const db = new MySQLV1();
+    const db = new MySQLV1(this.engine);
 
     try {
       await db.connect(config, connectionKey);
@@ -22,7 +24,7 @@ class SMySQLV1 {
       await db.disconnect(connectionKey);
       return {
         success: false,
-        message: 'Failed to connect to MySQL',
+        message: `Failed to connect to ${this.engine}`,
         error: getErrorMessage(error)
       };
     }
@@ -32,7 +34,7 @@ class SMySQLV1 {
     config: DatabaseConnectionConfig,
     connectionKey?: string
   ): Promise<ConnectionServiceResult> {
-    const db = new MySQLV1();
+    const db = new MySQLV1(this.engine);
 
     try {
       await db.connect(config, connectionKey);
@@ -41,7 +43,7 @@ class SMySQLV1 {
       console.error('Error to connect:', error);
       return {
         success: false,
-        message: 'Failed to connect to MySQL',
+        message: `Failed to connect to ${this.engine}`,
         error: getErrorMessage(error)
       };
     }
