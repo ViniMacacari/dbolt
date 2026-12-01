@@ -9,6 +9,7 @@ import { TableQueryComponent } from '../table-query/table-query.component'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { DatabaseMetadataService } from '../../../services/db-metadata/database-metadata.service'
 import { SqlCodeViewerComponent } from '../sql-code-viewer/sql-code-viewer.component'
+import { fadeIn } from '../../../animations/dbolt-animations'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -21,7 +22,8 @@ type MetadataRow = Record<string, any>
   imports: [CommonModule, ToastComponent, TableQueryComponent, AgGridAngular, SqlCodeViewerComponent],
   templateUrl: './table-info.component.html',
   styleUrl: './table-info.component.scss',
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
+  animations: [fadeIn]
 })
 export class TableInfoComponent implements OnInit, OnChanges, OnDestroy, AfterViewInit {
   @Input() data: any

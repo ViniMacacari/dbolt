@@ -7,6 +7,7 @@ import { AppThemeService } from '../../../services/theme/app-theme.service'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { SqlMonacoThemeService } from '../../../services/code-editor/sql-monaco-theme.service'
 import { SqlCodeFormatterService } from '../../../services/code-formatting/sql-code-formatter.service'
+import { fadeIn, fadeInOut } from '../../../animations/dbolt-animations'
 
 export type SqlCodeViewMode = 'formatted' | 'original'
 
@@ -15,7 +16,8 @@ export type SqlCodeViewMode = 'formatted' | 'original'
   standalone: true,
   imports: [CommonModule],
   templateUrl: './sql-code-viewer.component.html',
-  styleUrl: './sql-code-viewer.component.scss'
+  styleUrl: './sql-code-viewer.component.scss',
+  animations: [fadeIn, fadeInOut]
 })
 export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() sql: string = ''

@@ -8,20 +8,20 @@
                 <small *ngIf="getExecutionTimeSummary()">{{ getExecutionTimeSummary() }}</small>
             </div>
 
-            <div class="row-limit" *ngIf="isSelectResult && !editingEnabled">
+            <div class="row-limit" *ngIf="isSelectResult && !editingEnabled" @fadeIn>
                 <label for="query-row-limit">{{ t('results.maxRows') }}</label>
                 <input id="query-row-limit" type="number" min="1" step="1" [value]="rowLimit"
                     (input)="onRowLimitInput($event)" (keydown.enter)="applyRowLimit()">
                 <button type="button" (click)="applyRowLimit()">{{ t('results.apply') }}</button>
             </div>
 
-            <button type="button" class="result-icon-button" *ngIf="isSelectResult && !editingEnabled"
+            <button type="button" class="result-icon-button" *ngIf="isSelectResult && !editingEnabled" @fadeIn
                 [disabled]="isLoading || isLoadingMore" [attr.aria-label]="t('results.reload')"
                 [title]="t('results.reload')" (click)="reloadRows()">
                 <img src="icons/refresh.png" height="13px" width="13px">
             </button>
 
-            <button type="button" class="select-all-button" *ngIf="canSelectAllLoadedRows"
+            <button type="button" class="select-all-button" *ngIf="canSelectAllLoadedRows" @fadeIn
                 [title]="t('results.selectAllLoadedRows')" (click)="selectAllRows()">
                 <img src="icons/table.png" height="13px" width="13px">
                 {{ t('results.selectAll') }}
@@ -35,50 +35,50 @@
 
             <div class="edit-actions" *ngIf="isSelectResult">
                 <ng-container *ngIf="canUseDirectRowActions() && !editingEnabled">
-                    <button type="button" class="result-icon-button" [title]="t('results.addRow')"
+                    <button type="button" class="result-icon-button" [title]="t('results.addRow')" @fadeIn
                         (click)="addRowDirect()">
                         <img src="icons/add.png" height="13px" width="13px">
                     </button>
-                    <button type="button" class="result-icon-button danger" [title]="t('results.deleteSelectedRows')"
+                    <button type="button" class="result-icon-button danger" [title]="t('results.deleteSelectedRows')" @fadeIn
                         [disabled]="getDirectDeleteCount() === 0" (click)="deleteSelectedRowsDirect()">
                         <img src="icons/delete.png" height="13px" width="13px">
                     </button>
                 </ng-container>
 
-                <button type="button" class="result-icon-button" [title]="t('results.editRows')" *ngIf="!editingEnabled"
+                <button type="button" class="result-icon-button" [title]="t('results.editRows')" *ngIf="!editingEnabled" @fadeIn
                     [disabled]="!canStartEditing()" (click)="startEditing()">
                     <img src="icons/edit.png" height="13px" width="13px">
                 </button>
 
                 <ng-container *ngIf="editingEnabled">
-                    <button type="button" class="result-icon-button" [title]="t('results.addRow')"
+                    <button type="button" class="result-icon-button" [title]="t('results.addRow')" @fadeIn
                         [disabled]="isApplyingEdits" (click)="addRow()">
                         <img src="icons/add.png" height="13px" width="13px">
                     </button>
-                    <button type="button" class="result-icon-button" [title]="t('results.applyChanges')"
+                    <button type="button" class="result-icon-button" [title]="t('results.applyChanges')" @fadeIn
                         [disabled]="!hasPendingChanges() || isApplyingEdits" (click)="applyPendingChanges()">
                         <img src="icons/save.png" height="13px" width="13px">
                     </button>
-                    <button type="button" class="result-icon-button" [title]="t('results.cancelChanges')"
+                    <button type="button" class="result-icon-button" [title]="t('results.cancelChanges')" @fadeIn
                         [disabled]="isApplyingEdits" (click)="cancelEditing()">
                         <img src="icons/close.png" height="13px" width="13px">
                     </button>
-                    <button type="button" class="result-icon-button danger" [title]="t('results.previewRowDelete')"
+                    <button type="button" class="result-icon-button danger" [title]="t('results.previewRowDelete')" @fadeIn
                         [disabled]="getSelectedRowCount() === 0 || isApplyingEdits"
                         (click)="markSelectedRowsForDelete()">
                         <img src="icons/delete.png" height="13px" width="13px">
                     </button>
-                    <small *ngIf="hasPendingChanges()">{{ getPendingChangesSummary() }}</small>
+                    <small *ngIf="hasPendingChanges()" @fadeIn>{{ getPendingChangesSummary() }}</small>
                 </ng-container>
             </div>
 
-            <small class="edit-message" *ngIf="isSelectResult && !editingEnabled && editCapabilityMessage">
+            <small class="edit-message" *ngIf="isSelectResult && !editingEnabled && editCapabilityMessage" @fadeIn>
                 {{ editCapabilityMessage }}
             </small>
-            <small class="edit-message error" *ngIf="editErrorMessage">
+            <small class="edit-message error" *ngIf="editErrorMessage" @fadeInOut>
                 {{ editErrorMessage }}
             </small>
-            <small class="edit-message error" *ngIf="copyErrorMessage">
+            <small class="edit-message error" *ngIf="copyErrorMessage" @fadeInOut>
                 {{ copyErrorMessage }}
             </small>
 
@@ -123,7 +123,7 @@
             </ng-template>
         </ng-container>
 
-        <div class="cell-selection-menu" *ngIf="cellSelectionMenu" [style.left.px]="cellSelectionMenu.x"
+        <div class="cell-selection-menu" *ngIf="cellSelectionMenu" @popInOut [style.left.px]="cellSelectionMenu.x"
             [style.top.px]="cellSelectionMenu.y" (click)="$event.stopPropagation()"
             (contextmenu)="$event.preventDefault()">
             <button type="button" (click)="copySelectedData()">{{ t('results.copy') }}</button>
@@ -132,7 +132,7 @@
             <button type="button" (click)="exportSelectedCsv()">{{ t('results.exportCsv') }}</button>
         </div>
 
-        <div class="query-status loading" *ngIf="isLoading || isLoadingMore || isApplyingEdits">
+        <div class="query-status loading" *ngIf="isLoading || isLoadingMore || isApplyingEdits" @fadeInOut>
             <span class="query-spinner"></span>
             <span>{{ getLoadingStatus() }}</span>
             <button type="button" class="query-cancel" *ngIf="canCancelQuery && isLoading"
@@ -150,7 +150,7 @@
         </div>
 
         <div class="query-status empty"
-            *ngIf="!isLoading && !isLoadingMore && !errorMessage && displayRows.length === 0">
+            *ngIf="!isLoading && !isLoadingMore && !errorMessage && displayRows.length === 0" @fadeIn>
             <span>{{ t('results.noRowsReturned') }}</span>
         </div>
     </div>

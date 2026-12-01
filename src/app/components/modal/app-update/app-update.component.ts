@@ -7,13 +7,16 @@ import {
 } from '../../../services/app-update/app-update.model'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { ButtonComponent } from '../../elements/button/button.component'
+import { fadeIn } from '../../../animations/dbolt-animations'
+import { SmoothHeightDirective } from '../../../directives/smooth-height.directive'
 
 @Component({
   selector: 'app-update-modal',
   standalone: true,
-  imports: [CommonModule, ButtonComponent],
+  imports: [CommonModule, ButtonComponent, SmoothHeightDirective],
   templateUrl: './app-update.component.html',
-  styleUrl: './app-update.component.scss'
+  styleUrl: './app-update.component.scss',
+  animations: [fadeIn]
 })
 export class AppUpdateComponent {
   @Input() update: AppUpdateCheckResult | null = null

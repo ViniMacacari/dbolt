@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms'
 
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { InternalApiService } from '../../../services/requests/internal-api.service'
+import { fadeIn, fadeInOut, listStagger } from '../../../animations/dbolt-animations'
 
 type SQLiteFileSystemItem = {
   name: string
@@ -24,7 +25,8 @@ type SQLiteFileSystemListing = {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './sqlite-file-explorer.component.html',
-  styleUrls: ['./sqlite-file-explorer.component.scss']
+  styleUrls: ['./sqlite-file-explorer.component.scss'],
+  animations: [fadeIn, fadeInOut, listStagger]
 })
 export class SQLiteFileExplorerComponent implements OnChanges {
   @Input() selectedPath: string = ''
@@ -58,6 +60,10 @@ export class SQLiteFileExplorerComponent implements OnChanges {
     }
 
     return this.items.filter(item => item.name.toLowerCase().includes(query))
+  }
+
+  get listAnimationKey(): string {
+    return `${this.currentPath}:${this.filteredItems.length}`
   }
 
   async openExplorer(): Promise<void> {

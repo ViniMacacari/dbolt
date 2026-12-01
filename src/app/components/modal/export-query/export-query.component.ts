@@ -8,6 +8,8 @@ import {
   QueryResultExportService
 } from '../../../services/query-result-export/query-result-export.service'
 import { AppLanguageService } from '../../../services/language/app-language.service'
+import { fadeInOut } from '../../../animations/dbolt-animations'
+import { SmoothHeightDirective } from '../../../directives/smooth-height.directive'
 
 type QueryExportFormat = 'xlsx' | 'csv' | 'txt'
 
@@ -20,9 +22,10 @@ interface QueryExportColumn {
 @Component({
   selector: 'app-export-query',
   standalone: true,
-  imports: [CommonModule, FormsModule, InputComponent],
+  imports: [CommonModule, FormsModule, InputComponent, SmoothHeightDirective],
   templateUrl: './export-query.component.html',
-  styleUrl: './export-query.component.scss'
+  styleUrl: './export-query.component.scss',
+  animations: [fadeInOut]
 })
 export class ExportQueryComponent implements OnInit {
   @Input() sql = ''

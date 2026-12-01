@@ -9,6 +9,7 @@ import { ConnectionsService } from '../../services/resolve-connections/connectio
 import { AppLanguageService } from '../../services/language/app-language.service'
 import { AppLanguage } from '../../services/language/language.model'
 import { DatabaseLogoService } from '../../services/database-logo/database-logo.service'
+import { fadeIn, listStagger } from '../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-open-page',
@@ -19,7 +20,8 @@ import { DatabaseLogoService } from '../../services/database-logo/database-logo.
     ToastComponent
   ],
   templateUrl: './open-page.component.html',
-  styleUrl: './open-page.component.scss'
+  styleUrl: './open-page.component.scss',
+  animations: [fadeIn, listStagger]
 })
 export class OpenPageComponent {
   isModalOpen = false

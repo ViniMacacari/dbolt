@@ -6,6 +6,7 @@ import { AppLanguageService } from '../../services/language/app-language.service
 import { AppPlatformService } from '../../services/platform/app-platform.service'
 import { AppInfoService } from '../../services/app-info/app-info.service'
 import { ToolsNavigationService } from '../../services/tools/tools-navigation.service'
+import { fadeIn, popInOut } from '../../animations/dbolt-animations'
 
 type WindowAction =
   | 'minimize'
@@ -55,7 +56,8 @@ const ORIGINAL_REPOSITORY_URL = 'https://github.com/ViniMacacari/dbolt'
   standalone: true,
   imports: [CommonModule],
   templateUrl: './application-menu.component.html',
-  styleUrl: './application-menu.component.scss'
+  styleUrl: './application-menu.component.scss',
+  animations: [fadeIn, popInOut]
 })
 export class ApplicationMenuComponent implements OnInit, OnDestroy {
   readonly menus: ApplicationMenuGroup[] = [
@@ -173,6 +175,16 @@ export class ApplicationMenuComponent implements OnInit, OnDestroy {
   @HostListener('document:click')
   closeMenus(): void {
     this.openMenuId = null
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  closeMenusOnOutsidePointer(event: PointerEvent): void {
+    if (!this.openMenuId) return
+
+    const target = event.target as HTMLElement | null
+    if (!target?.closest('.application-menu')) {
+      this.openMenuId = null
+    }
   }
 
   @HostListener('document:keydown.escape')

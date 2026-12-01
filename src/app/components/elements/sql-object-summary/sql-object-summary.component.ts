@@ -6,6 +6,7 @@ import { AllCommunityModule, ColDef, GridApi, GridReadyEvent, ModuleRegistry } f
 import { DatabaseMetadataService } from '../../../services/db-metadata/database-metadata.service'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { ButtonComponent } from '../button/button.component'
+import { fadeIn, fadeInOut } from '../../../animations/dbolt-animations'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -25,7 +26,8 @@ type SummaryRow = Record<string, any>
   imports: [CommonModule, AgGridAngular, ButtonComponent],
   templateUrl: './sql-object-summary.component.html',
   styleUrl: './sql-object-summary.component.scss',
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
+  animations: [fadeIn, fadeInOut]
 })
 export class SqlObjectSummaryComponent implements OnChanges {
   @Input({ required: true }) request!: SqlObjectSummaryRequest

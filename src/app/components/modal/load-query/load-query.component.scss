@@ -116,6 +116,10 @@
     }
 }
 
+.compare-strip-shell {
+    display: flow-root;
+}
+
 .compare-strip {
     align-items: center;
     background: var(--dbolt-111);
@@ -349,6 +353,11 @@
     }
 }
 
+.version-panel-shell {
+    display: flow-root;
+    grid-column: 1 / -1;
+}
+
 .version-panel {
     background: var(--dbolt-080808);
     border: 1px solid var(--dbolt-242424);
@@ -356,7 +365,6 @@
     cursor: default;
     display: grid;
     gap: 8px;
-    grid-column: 1 / -1;
     margin: 4px 10px 6px 0;
     padding: 12px;
 }

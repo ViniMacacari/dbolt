@@ -9,7 +9,7 @@
                     <span>{{ t('home.kicker') }}</span>
                 </div>
                 <h1>{{ t('home.chooseDatabase') }}</h1>
-                <p>{{ t('home.title') }} <span *ngIf="appVersion">v{{ appVersion }}</span></p>
+                <p>{{ t('home.title') }} <span *ngIf="appVersion" @fadeIn>v{{ appVersion }}</span></p>
             </div>
 
             <div class="header-actions">
@@ -25,7 +25,7 @@
             </div>
         </header>
 
-        <section class="connection-layout" *ngIf="connections.length">
+        <section class="connection-layout" *ngIf="connections.length" @fadeIn>
             <aside class="connection-sidebar" aria-labelledby="saved-connections-title">
                 <div class="sidebar-heading">
                     <span>
@@ -41,7 +41,7 @@
                         [attr.aria-label]="t('home.searchConnections')" (input)="onConnectionSearch($event)">
                 </label>
 
-                <div class="connection-list" *ngIf="filteredConnections.length">
+                <div class="connection-list" *ngIf="filteredConnections.length" [@listStagger]="filteredConnections.length">
                     <button type="button" class="connection-item"
                         *ngFor="let connection of filteredConnections; trackBy: trackConnectionById"
                         [class.active]="selectedConnection?.id === connection.id"
@@ -59,7 +59,7 @@
                     </button>
                 </div>
 
-                <div class="no-results" *ngIf="!filteredConnections.length">
+                <div class="no-results" *ngIf="!filteredConnections.length" @fadeIn>
                     <img src="icons/database-off.png" alt="" height="22" width="22">
                     <span>{{ t('home.noMatchingConnections') }}</span>
                 </div>
@@ -117,7 +117,7 @@
             </article>
         </section>
 
-        <section class="empty-state" *ngIf="!connections.length">
+        <section class="empty-state" *ngIf="!connections.length" @fadeIn>
             <img src="icons/database-off.png" alt="" height="34" width="34">
             <h2>{{ t('home.noSavedConnections') }}</h2>
             <p>{{ t('home.noSavedConnectionsDescription') }}</p>

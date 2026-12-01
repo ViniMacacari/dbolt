@@ -20,6 +20,7 @@ import {
   DatabaseExportTarget
 } from '../../../services/database-export/database-export.model'
 import { DatabaseExportService } from '../../../services/database-export/database-export.service'
+import { fadeIn, fadeInOut, listStagger, slideInOut } from '../../../animations/dbolt-animations'
 
 type ExportObjectGroup = 'tables' | 'views' | 'routines' | 'automation' | 'sequences' | 'types' | 'synonyms' | 'indexes'
 type DatabaseExportStep = 1 | 2 | 3 | 4
@@ -48,7 +49,8 @@ interface ExportObjectGroupSummary extends ExportObjectGroupDefinition {
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonComponent, CheckboxComponent, InputComponent, InputListComponent],
   templateUrl: './db-export.component.html',
-  styleUrl: './db-export.component.scss'
+  styleUrl: './db-export.component.scss',
+  animations: [fadeIn, fadeInOut, listStagger, slideInOut]
 })
 export class DbExportComponent implements OnInit, OnDestroy {
   @Input() tabInfo: unknown
@@ -492,6 +494,10 @@ export class DbExportComponent implements OnInit, OnDestroy {
     const exponent = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1)
     const amount = value / (1024 ** exponent)
     return `${amount.toLocaleString(this.language.getCurrentLanguage(), { maximumFractionDigits: 1 })} ${units[exponent]}`
+  }
+
+  trackGroup(_index: number, group: ExportObjectGroupView): string {
+    return group.id
   }
 
   trackObject(_index: number, object: DatabaseExportObject): string {

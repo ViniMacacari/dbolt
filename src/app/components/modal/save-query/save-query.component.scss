@@ -35,9 +35,14 @@
 }
 
 .modal-body {
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: 22px 28px;
+}
+
+.modal-body-content {
     display: grid;
     gap: 20px;
-    padding: 22px 28px;
 }
 
 .field-group,

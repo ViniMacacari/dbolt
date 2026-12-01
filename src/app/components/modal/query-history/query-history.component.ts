@@ -3,13 +3,15 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, O
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { QuerySaveService, SavedQueryVersion } from '../../../services/query-save/query-save.service'
 import { QueryDiffResult, QueryVersionDiffService } from '../../../services/query-version-diff/query-version-diff.service'
+import { fadeIn } from '../../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-query-history',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './query-history.component.html',
-  styleUrl: './query-history.component.scss'
+  styleUrl: './query-history.component.scss',
+  animations: [fadeIn]
 })
 export class QueryHistoryComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() tabInfo: any

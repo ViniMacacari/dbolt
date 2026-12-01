@@ -7,7 +7,7 @@
         </button>
     </div>
 
-    <div *ngIf="isOpen" class="sqlite-explorer-overlay" (click)="closeExplorer()">
+    <div *ngIf="isOpen" class="sqlite-explorer-overlay" @fadeInOut (click)="closeExplorer()">
         <div class="sqlite-explorer-panel" (click)="$event.stopPropagation()">
             <div class="sqlite-explorer-header">
                 <h5 class="title">{{ t('sqliteExplorer.title') }}</h5>
@@ -27,7 +27,7 @@
                     [placeholder]="t('sqliteExplorer.search')" />
             </div>
 
-            <div *ngIf="roots.length > 1" class="sqlite-explorer-roots" [attr.aria-label]="t('sqliteExplorer.drives')">
+            <div *ngIf="roots.length > 1" class="sqlite-explorer-roots" @fadeIn [attr.aria-label]="t('sqliteExplorer.drives')">
                 <span class="text-min-gray">{{ t('sqliteExplorer.drives') }}</span>
                 <button *ngFor="let root of roots" type="button" class="sqlite-explorer-root"
                     [class.active]="currentPath.toLowerCase().startsWith(root.path.toLowerCase())"
@@ -40,15 +40,15 @@
                 {{ currentPath }}
             </div>
 
-            <div class="sqlite-explorer-list">
-                <div *ngIf="isLoading" class="sqlite-explorer-status text-min">
+            <div class="sqlite-explorer-list" [@listStagger]="listAnimationKey">
+                <div *ngIf="isLoading" class="sqlite-explorer-status text-min" @fadeIn>
                     {{ t('sqliteExplorer.loading') }}
                 </div>
-                <div *ngIf="!isLoading && errorMessage" class="sqlite-explorer-status sqlite-explorer-error text-min">
+                <div *ngIf="!isLoading && errorMessage" class="sqlite-explorer-status sqlite-explorer-error text-min" @fadeIn>
                     {{ errorMessage }}
                 </div>
                 <div *ngIf="!isLoading && !errorMessage && filteredItems.length === 0"
-                    class="sqlite-explorer-status text-min">
+                    class="sqlite-explorer-status text-min" @fadeIn>
                     {{ t('sqliteExplorer.empty') }}
                 </div>
 

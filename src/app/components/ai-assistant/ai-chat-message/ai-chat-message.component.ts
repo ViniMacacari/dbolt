@@ -17,13 +17,15 @@ import { AiChatMessage } from '../../../services/ai-assistant/ai-assistant.model
 import { sanitizeAiAssistantContent } from '../../../services/ai-assistant/ai-assistant-content-sanitizer'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { QueryResultExportService } from '../../../services/query-result-export/query-result-export.service'
+import { expandCollapse, fadeIn } from '../../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-ai-chat-message',
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './ai-chat-message.component.html',
-  styleUrl: './ai-chat-message.component.scss'
+  styleUrl: './ai-chat-message.component.scss',
+  animations: [expandCollapse, fadeIn]
 })
 export class AiChatMessageComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) message!: AiChatMessage

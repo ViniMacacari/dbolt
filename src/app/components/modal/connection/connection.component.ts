@@ -12,13 +12,15 @@ import { DatabaseVersionService } from '../../../services/database-version/datab
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { ButtonComponent } from '../../elements/button/button.component'
 import { DatabaseLogoService } from '../../../services/database-logo/database-logo.service'
+import { expandCollapse } from '../../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-connection',
   standalone: true,
   templateUrl: './connection.component.html',
   styleUrls: ['./connection.component.scss'],
-  imports: [InputListComponent, SQLiteFileExplorerComponent, CommonModule, FormsModule, ToastComponent, ButtonComponent]
+  imports: [InputListComponent, SQLiteFileExplorerComponent, CommonModule, FormsModule, ToastComponent, ButtonComponent],
+  animations: [expandCollapse]
 })
 export class ConnectionComponent {
   @Input() connection: SavedConnection | null = null

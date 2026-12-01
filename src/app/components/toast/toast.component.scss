@@ -8,12 +8,10 @@
 }
 
 .toast {
-    animation: slideIn 0.25s ease-out, fadeOut 0.25s ease-in 2.5s forwards;
     background-color: var(--dbolt-1b1b1b) !important;
     border: 1px solid var(--dbolt-353535) !important;
     border-radius: 5px;
     box-shadow: 0 10px 24px rgba(0, 0, 0, .28);
-    min-height: 44px;
     min-width: 0;
     max-width: 100%;
     opacity: 1;
@@ -75,27 +73,5 @@
             outline: none;
             box-shadow: none;
         }
-    }
-}
-
-@keyframes slideIn {
-    from {
-        transform: translateX(100%);
-        opacity: 0;
-    }
-
-    to {
-        transform: translateX(0);
-        opacity: 1;
-    }
-}
-
-@keyframes fadeOut {
-    from {
-        opacity: 1;
-    }
-
-    to {
-        opacity: 0;
     }
 }

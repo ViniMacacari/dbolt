@@ -2,7 +2,7 @@
     <div class="brand">
         <img src="icons/dbolt-square.png" alt="">
         <span class="brand-name">DBolt</span>
-        <span class="brand-version" *ngIf="appVersion">v{{ appVersion }}</span>
+        <span class="brand-version" *ngIf="appVersion" @fadeIn>v{{ appVersion }}</span>
         <span class="brand-channel" *ngIf="isBetaBuild">Beta</span>
     </div>
 
@@ -14,7 +14,7 @@
                 {{ t(menu.labelKey) }}
             </button>
 
-            <div class="menu-panel" *ngIf="openMenuId === menu.id" role="menu">
+            <div class="menu-panel" *ngIf="openMenuId === menu.id" role="menu" @popInOut>
                 <ng-container *ngFor="let item of menu.items">
                     <div *ngIf="item.separator" class="menu-separator" role="separator"></div>
 

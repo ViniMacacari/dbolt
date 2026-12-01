@@ -21,7 +21,7 @@
                 <span>{{ t('queryDataflow.notExecutionPlan') }}</span>
             </div>
 
-            <div class="loading-state" *ngIf="loading" role="status">
+            <div class="loading-state" *ngIf="loading" @fadeIn role="status">
                 <span class="loading-orbit"><span></span></span>
                 <h3>{{ t('queryDataflow.analyzing') }}</h3>
                 <p>{{ progress?.stage || t('queryDataflow.preparing') }}</p>
@@ -31,14 +31,14 @@
                 <small *ngIf="progress">{{ progress.completed }} / {{ progress.total }}</small>
             </div>
 
-            <div class="error-state" *ngIf="!loading && errorMessage" role="alert">
+            <div class="error-state" *ngIf="!loading && errorMessage" @fadeIn role="alert">
                 <span class="error-icon">!</span>
                 <h3>{{ t('queryDataflow.cannotAnalyze') }}</h3>
                 <p>{{ errorMessage }}</p>
                 <app-button compact (pressed)="runAnalysis()">{{ t('queryDataflow.tryAgain') }}</app-button>
             </div>
 
-            <div class="dataflow-document" *ngIf="!loading && analysis">
+            <div class="dataflow-document" *ngIf="!loading && analysis" @fadeIn>
                 <section class="cte-section" *ngIf="analysis.ctes.length">
                     <div class="section-label">{{ t('queryDataflow.ctes') }}</div>
                     <ng-container *ngFor="let cte of analysis.ctes">

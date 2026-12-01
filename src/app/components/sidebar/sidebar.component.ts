@@ -9,6 +9,8 @@ import { ConnectionsService } from '../../services/resolve-connections/connectio
 import { ConnectionComponent } from '../modal/connection/connection.component'
 import { AppLanguageService } from '../../services/language/app-language.service'
 import { DatabaseLogoService } from '../../services/database-logo/database-logo.service'
+import { fadeIn, listStagger, popInOut } from '../../animations/dbolt-animations'
+import { SmoothHeightDirective } from '../../directives/smooth-height.directive'
 
 export interface SidebarLayoutChange {
   visible: boolean
@@ -18,9 +20,10 @@ export interface SidebarLayoutChange {
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [CommonModule, ToastComponent, ConnectionComponent],
+  imports: [CommonModule, ToastComponent, ConnectionComponent, SmoothHeightDirective],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
+  animations: [fadeIn, listStagger, popInOut],
   host: {
     '[class.layout-suppressed]': 'layoutSuppressed',
     '[style.flex-basis.px]': 'layoutSuppressed ? 0 : layoutWidth',
@@ -317,9 +320,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     if (!filter) return options
 
-    return options.filter((option) =>
-      `${option.label || ''} ${option.description || ''}`.toLowerCase().includes(filter)
-    )
+    return options.filter((option) => {
+      const searchableText = option.type === 'connection'
+        ? `${option.label || ''} ${option.description || ''}`
+        : String(option.label || '')
+
+      return searchableText.toLowerCase().includes(filter)
+    })
   }
 
   trackQuickSelectorOption(index: number, option: any): string {
@@ -406,6 +413,16 @@ export class SidebarComponent implements OnInit, OnDestroy {
   @HostListener('document:click')
   closeContextMenu(): void {
     this.contextMenu = null
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  closeContextMenuOnOutsidePointer(event: PointerEvent): void {
+    if (!this.contextMenu) return
+
+    const target = event.target as HTMLElement | null
+    if (!target?.closest('.context-menu')) {
+      this.contextMenu = null
+    }
   }
 
   @HostListener('document:keydown.escape')
@@ -531,6 +548,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
         this.expandedConnectionContents.add(connectionId)
       }
     }
+  }
+
+  trackConnection(index: number, connection: any): string | number {
+    return connection?.id ?? index
   }
 
   toggleDatabase(databaseId: string) {

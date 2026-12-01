@@ -632,6 +632,7 @@
     overflow: hidden;
     padding: 6px;
     position: fixed;
+    transform-origin: top left;
     width: 240px;
     z-index: 10049;
 
@@ -685,7 +686,7 @@
 }
 
 .quick-selector-backdrop {
-    align-items: center;
+    align-items: flex-start;
     animation: quick-selector-backdrop-in .18s ease-out both;
     background-color: rgba(7, 7, 7, 0.76);
     backdrop-filter: blur(2px);
@@ -693,7 +694,7 @@
     display: flex;
     justify-content: center;
     left: 0;
-    padding: 24px;
+    padding: max(24px, 14vh) 24px 24px;
     position: fixed;
     right: 0;
     top: 0;
@@ -845,12 +846,16 @@
 }
 
 .quick-selector-body {
+    box-sizing: border-box;
+    max-height: min(480px, calc(100vh - 14vh - 190px));
+    overflow-y: auto;
+    padding: 12px;
+}
+
+.quick-selector-list {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-height: 480px;
-    overflow-y: auto;
-    padding: 12px;
 }
 
 .quick-option {

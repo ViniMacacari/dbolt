@@ -29,6 +29,7 @@ import {
 import { KeyboardShortcutService } from '../../../services/keyboard-shortcuts/keyboard-shortcut.service'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { ExportQueryComponent } from '../../modal/export-query/export-query.component'
+import { fadeIn, fadeInOut, popInOut } from '../../../animations/dbolt-animations'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -63,7 +64,8 @@ interface CellSelectionContextMenu {
   imports: [CommonModule, AgGridAngular, ExportQueryComponent],
   templateUrl: './table-query.component.html',
   styleUrls: ['./table-query.component.scss'],
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
+  animations: [fadeIn, fadeInOut, popInOut]
 })
 export class TableQueryComponent implements AfterViewInit, OnDestroy {
   private readonly rowIndexColumnId = '__dbolt_row_index__'

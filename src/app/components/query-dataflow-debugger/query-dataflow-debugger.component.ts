@@ -11,13 +11,15 @@ import {
   QueryDataflowUnsupportedError
 } from '../../services/query-dataflow-debugger/query-dataflow-debugger.model'
 import { QueryDataflowDebuggerService } from '../../services/query-dataflow-debugger/query-dataflow-debugger.service'
+import { fadeIn } from '../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-query-dataflow-debugger',
   standalone: true,
   imports: [CommonModule, ButtonComponent],
   templateUrl: './query-dataflow-debugger.component.html',
-  styleUrl: './query-dataflow-debugger.component.scss'
+  styleUrl: './query-dataflow-debugger.component.scss',
+  animations: [fadeIn]
 })
 export class QueryDataflowDebuggerComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() sql = ''

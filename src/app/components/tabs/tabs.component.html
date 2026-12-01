@@ -6,7 +6,7 @@
     <div class="add" (click)="toggleDropdown()">
         <img src="icons/add.png" height="17px">
 
-        <div class="dropdown" *ngIf="dropdownVisible">
+        <div class="dropdown" *ngIf="dropdownVisible" @popInOut>
             <ul>
                 <li class="text-min" (click)="newTab('sql', { sql: '' })">
                     <img src="icons/code.png" height="10px">

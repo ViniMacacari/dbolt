@@ -4,14 +4,14 @@
             <span class="diagram-heading-icon"><img src="icons/diagram.png" alt="" height="17px"></span>
             <span>
                 <strong>{{ diagram?.title || tabInfo?.name || t('diagram.title') }}</strong>
-                <small *ngIf="diagram && !diagram.limited">
+                <small *ngIf="diagram && !diagram.limited" @fadeIn>
                     {{ t('diagram.summary', { objects: diagram.objectCount, relations: relations.length }) }}
                 </small>
-                <small *ngIf="loading">{{ t('diagram.loading') }}</small>
+                <small *ngIf="loading" @fadeIn>{{ t('diagram.loading') }}</small>
             </span>
         </div>
 
-        <div class="diagram-controls" *ngIf="diagram && !diagram.limited && entities.length">
+        <div class="diagram-controls" *ngIf="diagram && !diagram.limited && entities.length" @fadeIn>
             <button type="button" (click)="zoomOut()" [title]="t('diagram.zoomOut')">
                 <img src="icons/minus.png" alt="" height="13px">
             </button>
@@ -36,20 +36,20 @@
     </header>
 
     <div class="diagram-body">
-        <div class="diagram-state" *ngIf="loading">
+        <div class="diagram-state" *ngIf="loading" @fadeInOut>
             <span class="diagram-spinner"></span>
             <strong>{{ t('diagram.loading') }}</strong>
             <small>{{ t('diagram.loadingDescription') }}</small>
         </div>
 
-        <div class="diagram-state error" *ngIf="!loading && errorMessage">
+        <div class="diagram-state error" *ngIf="!loading && errorMessage" @fadeIn>
             <span class="diagram-state-icon">!</span>
             <strong>{{ t('diagram.loadError') }}</strong>
             <small>{{ errorMessage }}</small>
             <button type="button" (click)="loadDiagram(true)">{{ t('diagram.tryAgain') }}</button>
         </div>
 
-        <div class="diagram-state limited" *ngIf="!loading && diagram?.limited">
+        <div class="diagram-state limited" *ngIf="!loading && diagram?.limited" @fadeIn>
             <span class="diagram-state-icon"><img src="icons/diagram.png" alt="" height="24px"></span>
             <strong>{{ t('diagram.limitTitle') }}</strong>
             <small>{{ t('diagram.limitDescription', {
@@ -58,7 +58,7 @@
             }) }}</small>
         </div>
 
-        <div class="diagram-state" *ngIf="!loading && diagram && !diagram.limited && entities.length === 0">
+        <div class="diagram-state" *ngIf="!loading && diagram && !diagram.limited && entities.length === 0" @fadeIn>
             <span class="diagram-state-icon"><img src="icons/diagram.png" alt="" height="24px"></span>
             <strong>{{ t('diagram.emptyTitle') }}</strong>
             <small>{{ t('diagram.emptyDescription') }}</small>
@@ -118,7 +118,7 @@
             </div>
         </div>
 
-        <aside class="diagram-relation-info" *ngIf="selectedRelation as relation"
+        <aside class="diagram-relation-info" *ngIf="selectedRelation as relation" @popInOut
             (pointerdown)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
             <header>
                 <span class="relation-info-icon"><img src="icons/diagram.png" alt="" height="14px"></span>

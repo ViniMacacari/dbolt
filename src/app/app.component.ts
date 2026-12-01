@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common'
-import { Component, NgZone, OnDestroy, OnInit } from '@angular/core'
+import { Component, HostBinding, NgZone, OnDestroy, OnInit } from '@angular/core'
 import { RouterOutlet } from '@angular/router'
 import { ApplicationMenuComponent } from './components/application-menu/application-menu.component'
 import { LoadingComponent } from "./components/modal/loading/loading.component"
@@ -22,6 +22,11 @@ import { WorkspaceSessionService } from './services/workspace-session/workspace-
 })
 export class AppComponent implements OnInit, OnDestroy {
   title = 'dbolt'
+
+  @HostBinding('@.disabled')
+  readonly reducedMotion = typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
   availableUpdate: AppUpdateCheckResult | null = null
   isUpdateModalOpen = false
   isInstallingUpdate = false

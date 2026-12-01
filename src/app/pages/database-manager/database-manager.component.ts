@@ -41,13 +41,15 @@ import {
   createEmptyDatabaseObjectGroups,
   groupDatabaseObjectRows
 } from '../../utils/database-object-groups'
+import { fadeIn, listStagger } from '../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-database-manager',
   standalone: true,
   imports: [SidebarComponent, TabsComponent, ProcedureInfoComponent, CodeEditorComponent, QueryVersionCompareComponent, CommonModule, DbInfoComponent, ToastComponent, TableInfoComponent, SettingsComponent, QueryAssistantComponent, SelectBuilderComponent, AiAssistantPanelComponent, DatabaseDiagramComponent, DbExportComponent, SqlObjectSummaryComponent, DatabaseMemoryChatComponent],
   templateUrl: './database-manager.component.html',
-  styleUrl: './database-manager.component.scss'
+  styleUrl: './database-manager.component.scss',
+  animations: [fadeIn, listStagger]
 })
 export class DatabaseManagerComponent implements OnDestroy {
   @ViewChild(TabsComponent) tabsComponent!: TabsComponent

@@ -34,8 +34,8 @@
 
     <div class="separator my-3"></div>
 
-    <div class="connections">
-        <div *ngFor="let connection of connections" class="connection"
+    <div class="connections" [@listStagger]="connections.length">
+        <div *ngFor="let connection of connections; trackBy: trackConnection" class="connection"
             [class.connection-expanded]="expandedConnections.has(connection.id)"
             [class.connection-selected]="isSelectedConnection(connection)"
             [class.connection-loading]="loadingConnections.has(connection.id)">
@@ -139,7 +139,7 @@
             <img src="icons/settings.png" height="17px" width="17px" alt="">
         </button>
 
-        <div class="collapsed-selection" *ngIf="selectedSchemaDB"
+        <div class="collapsed-selection" *ngIf="selectedSchemaDB" @fadeIn
             [attr.aria-label]="t('sidebar.currentlySelected')">
             <button type="button" class="collapsed-selection-button"
                 (click)="toggleQuickSelector('connection', $event)"
@@ -178,7 +178,7 @@
 <app-connection *ngIf="isModalOpen" [connection]="editingConnection" (close)="closeModal()"></app-connection>
 <app-toast #toast></app-toast>
 
-<div class="context-menu" *ngIf="contextMenu" [style.left.px]="contextMenu.x" [style.top.px]="contextMenu.y"
+<div class="context-menu" *ngIf="contextMenu" @popInOut [style.left.px]="contextMenu.x" [style.top.px]="contextMenu.y"
     (click)="$event.stopPropagation()" (contextmenu)="$event.preventDefault()">
     <div class="context-menu-header">
         <span>{{ contextMenu.type === 'database' ? t('sidebar.context.database') : t('sidebar.context.schema') }}</span>
@@ -222,8 +222,9 @@
                 [placeholder]="t('sidebar.filterByName')">
         </div>
 
-        <div class="quick-selector-body">
-            <ng-container *ngIf="getFilteredQuickSelectorOptions() as quickOptions">
+        <div class="quick-selector-body" appSmoothHeight>
+            <div class="quick-selector-list" *ngIf="getFilteredQuickSelectorOptions() as quickOptions"
+                [@listStagger]="quickOptions.length">
                 <button type="button" class="quick-option"
                     *ngFor="let option of quickOptions; trackBy: trackQuickSelectorOption"
                     (click)="selectQuickOption(option, $event)">
@@ -232,8 +233,8 @@
                     <small>{{ option.description }}</small>
                 </button>
 
-                <p class="quick-empty" *ngIf="quickOptions.length === 0">{{ t('sidebar.noOptions') }}</p>
-            </ng-container>
+                <p class="quick-empty" *ngIf="quickOptions.length === 0" @fadeIn>{{ t('sidebar.noOptions') }}</p>
+            </div>
         </div>
     </div>
 </div>

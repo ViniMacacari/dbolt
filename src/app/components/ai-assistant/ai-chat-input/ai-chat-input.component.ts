@@ -6,6 +6,7 @@ import { AiChatInputSubmit } from '../../../services/ai-assistant/ai-assistant.m
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { ButtonComponent } from '../../elements/button/button.component'
 import { CheckboxComponent } from '../../elements/checkbox/checkbox.component'
+import { fadeIn } from '../../../animations/dbolt-animations'
 
 const TEXTAREA_MAX_HEIGHT = 220
 const ADVANCED_ANIMATION_MS = 240
@@ -15,7 +16,8 @@ const ADVANCED_ANIMATION_MS = 240
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonComponent, CheckboxComponent],
   templateUrl: './ai-chat-input.component.html',
-  styleUrl: './ai-chat-input.component.scss'
+  styleUrl: './ai-chat-input.component.scss',
+  animations: [fadeIn]
 })
 export class AiChatInputComponent implements OnDestroy {
   @Input() disabled: boolean = false

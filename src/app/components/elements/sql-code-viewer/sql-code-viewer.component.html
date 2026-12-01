@@ -11,14 +11,14 @@
             </button>
         </div>
 
-        <span class="viewer-meta" *ngIf="showEditor">{{ t('sqlViewer.lines', { count: lineCount }) }}</span>
+        <span class="viewer-meta" *ngIf="showEditor" @fadeInOut>{{ t('sqlViewer.lines', { count: lineCount }) }}</span>
 
         <button type="button" class="viewer-action" [class.copied]="copied" [disabled]="!showEditor" (click)="copyAll()">
-            <svg *ngIf="!copied" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <svg *ngIf="!copied" @fadeIn viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                 <rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
                 <path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
-            <svg *ngIf="copied" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <svg *ngIf="copied" @fadeIn viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                 <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
                     stroke-linejoin="round" />
             </svg>
@@ -29,11 +29,11 @@
     <div class="viewer-body">
         <div #viewerContainer class="viewer-editor" [class.viewer-editor-hidden]="!showEditor"></div>
 
-        <div class="viewer-status" *ngIf="isLoading || (isFormatting && !errorMessage)">
+        <div class="viewer-status" *ngIf="isLoading || (isFormatting && !errorMessage)" @fadeInOut>
             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
             <span>{{ isLoading ? loadingMessage : t('sqlViewer.formatting') }}</span>
         </div>
-        <p class="viewer-status error" *ngIf="!isLoading && errorMessage">{{ errorMessage }}</p>
-        <p class="viewer-status" *ngIf="!isLoading && !errorMessage && !hasContent">{{ emptyMessage }}</p>
+        <p class="viewer-status error" *ngIf="!isLoading && errorMessage" @fadeIn>{{ errorMessage }}</p>
+        <p class="viewer-status" *ngIf="!isLoading && !errorMessage && !hasContent" @fadeIn>{{ emptyMessage }}</p>
     </div>
 </div>

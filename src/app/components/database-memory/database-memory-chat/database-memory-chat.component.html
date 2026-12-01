@@ -27,8 +27,8 @@
             </div>
         </div>
 
-        <p class="memory-error" *ngIf="errorMessage">{{ errorMessage }}</p>
-        <p class="memory-warning" *ngIf="!hasDatabaseAccess">
+        <p class="memory-error" *ngIf="errorMessage" @slideInOut>{{ errorMessage }}</p>
+        <p class="memory-warning" *ngIf="!hasDatabaseAccess" @slideInOut>
             {{ contextError || t('databaseMemory.noAccess') }}
         </p>
 
@@ -121,7 +121,7 @@
             </div>
         </div>
 
-        <div class="memory-composer" *ngIf="hasStarted || running">
+        <div class="memory-composer" *ngIf="hasStarted || running" @slideInOut>
             <div class="memory-selected-question" *ngIf="selectedQuestion && !running">
                 <span class="memory-qr-tag">{{ t('databaseMemory.questionPrefix') }}</span>
                 <p>{{ selectedQuestion }}</p>
@@ -136,7 +136,7 @@
                     [ariaLabel]="t('databaseMemory.newInstruction')">
                     <img src="icons/add_row.png" height="13px" width="13px" alt="">
                 </app-button>
-                <span class="memory-qr-tag memory-qr-tag-answer" *ngIf="selectedQuestion">
+                <span class="memory-qr-tag memory-qr-tag-answer" *ngIf="selectedQuestion" @fadeInOut>
                     {{ t('databaseMemory.answerPrefix') }}
                 </span>
                 <textarea #answerInput class="input-page" [(ngModel)]="answer" [disabled]="running"
@@ -163,8 +163,8 @@
             </div>
 
             <div class="memory-popup-body">
-                <p class="memory-muted" *ngIf="loading">{{ t('databaseMemory.loading') }}</p>
-                <p class="memory-muted" *ngIf="!loading && notes.length === 0">{{ t('databaseMemory.none') }}</p>
+                <p class="memory-muted" *ngIf="loading" @fadeIn>{{ t('databaseMemory.loading') }}</p>
+                <p class="memory-muted" *ngIf="!loading && notes.length === 0" @fadeIn>{{ t('databaseMemory.none') }}</p>
 
                 <div class="memory-slot" *ngFor="let note of notes; trackBy: trackNote">
                     <article class="memory-note" [ngClass]="note.source" [class.arriving]="isNoteNew(note)">
@@ -177,7 +177,7 @@
 
                         <p *ngIf="editingNoteId !== note.id">{{ note.text }}</p>
 
-                        <div class="memory-note-edit" *ngIf="editingNoteId === note.id">
+                        <div class="memory-note-edit" *ngIf="editingNoteId === note.id" @fadeIn>
                             <textarea class="input-page" [(ngModel)]="editingDraft" rows="3"></textarea>
                             <div class="memory-inline-actions">
                                 <app-button [compact]="true" (pressed)="cancelEditNote()">
