@@ -11,13 +11,15 @@ import { ApplicationCloseGuardService } from '../../services/application-close/a
 import { TabGroup, TabGroupsService, TabLayoutDescriptor, TabLayoutItem } from '../../services/tab-groups/tab-groups.service'
 import { KeyboardShortcutService } from '../../services/keyboard-shortcuts/keyboard-shortcut.service'
 import { TabSelectionService } from '../../services/tab-selection/tab-selection.service'
+import { popInOut } from '../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-tabs',
   standalone: true,
   imports: [CommonModule, LoadQueryComponent, YesNoModalComponent],
   templateUrl: './tabs.component.html',
-  styleUrl: './tabs.component.scss'
+  styleUrl: './tabs.component.scss',
+  animations: [popInOut]
 })
 export class TabsComponent implements OnInit, OnDestroy {
   @Output() tabSelected = new EventEmitter<any>()
@@ -1052,6 +1054,14 @@ export class TabsComponent implements OnInit, OnDestroy {
     if (tab.type === 'procedure') return 'icons/procedure.png'
 
     return 'icons/code.png'
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  onPointerOutside(event: PointerEvent): void {
+    const targetElement = event.target as HTMLElement | null
+    if (this.dropdownVisible && !targetElement?.closest('.add')) {
+      this.dropdownVisible = false
+    }
   }
 
   @HostListener('document:click', ['$event'])
