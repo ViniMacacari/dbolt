@@ -2,13 +2,15 @@ import { Component, Renderer2, Input, OnInit, OnDestroy, ChangeDetectorRef } fro
 import { CommonModule } from '@angular/common'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { ButtonComponent } from '../../elements/button/button.component'
+import { fadeIn, fadeInOut } from '../../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-loading',
   standalone: true,
   imports: [CommonModule, ButtonComponent],
   templateUrl: './loading.component.html',
-  styleUrl: './loading.component.scss'
+  styleUrl: './loading.component.scss',
+  animations: [fadeIn, fadeInOut]
 })
 export class LoadingComponent implements OnInit, OnDestroy {
   static instance: LoadingComponent | null = null
