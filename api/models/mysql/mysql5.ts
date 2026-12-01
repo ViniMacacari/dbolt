@@ -1,10 +1,12 @@
-import mysql, {
-  type Connection as MySqlConnection,
-  type ConnectionOptions as MySqlConnectionOptions,
-  type OkPacket,
-  type ResultSetHeader,
-  type RowDataPacket
+import type {
+  Connection as MySqlConnection,
+  ConnectionOptions as MySqlConnectionOptions,
+  OkPacket,
+  ResultSetHeader,
+  RowDataPacket
 } from 'mysql2/promise';
+
+import { loadMySql } from '../../utils/database-drivers.js';
 
 import type {
   ConnectionStatus,
@@ -54,7 +56,7 @@ class MySQLV1 {
     };
 
     try {
-      const connection = await mysql.createConnection(normalizedConfig);
+      const connection = await loadMySql().createConnection(normalizedConfig);
 
       watchConnectionFailures(connection, 'MySQL', () => {
         this.dropLostConnection(key, connection);
