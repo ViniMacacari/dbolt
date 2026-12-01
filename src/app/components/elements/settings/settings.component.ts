@@ -757,6 +757,7 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
           user: this.selectedConnection.user,
           password: this.selectedConnection.password,
           serviceName: this.selectedConnection.serviceName,
+          databasePath: this.selectedConnection.databasePath,
           connectionKey
         }
       )
