@@ -645,6 +645,7 @@ export const ptBrTranslations: TranslationCatalog = {
   'sqlViewer.lines': '{count} linhas',
   'sqlViewer.copyAll': 'Copiar tudo',
   'sqlViewer.copied': 'Copiado',
+  'sqlViewer.formatting': 'Formatando DDL...',
 
   'queryAssistant.select': 'Select',
   'queryAssistant.title': 'Assistente de query',
