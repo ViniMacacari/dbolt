@@ -50,7 +50,7 @@ export class SqlParserService {
 
     if (database === 'postgres' || database === 'oracle' || (database === 'hana' && hanaAnsiMode)) return 'postgresql'
     if (database === 'sqlite') return 'sqlite'
-    if (database === 'mysql') return 'mysql'
+    if (database === 'mysql' || database === 'mariadb') return 'mysql'
 
     return 'transactsql'
   }
