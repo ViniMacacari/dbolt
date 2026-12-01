@@ -18,6 +18,7 @@ import databaseMemory from './router/dbolt/database-memory.js';
 import query from './router/dbolt/query.js';
 import sqliteFiles from './router/dbolt/sqlite-files.js';
 import hanaV1 from './router/hana/hana-v1.js';
+import oracleV1 from './router/oracle/oracle-v1.js';
 import pgV9 from './router/postgres/v9.js';
 import mysql5 from './router/mysql/mysql5.js';
 import sqlserver2008 from './router/sqlserver/v2008.js';
@@ -71,6 +72,7 @@ class InternalServer {
     this.app.use('/api/SqlServer/default-version', sqlserver2008);
     this.app.use('/api/SqlServer/2008', sqlserver2008);
     this.app.use('/api/SQLite/v3', sqliteV3);
+    this.app.use('/api/Oracle/global-version', oracleV1);
 
     this.app.use(this.handleRequestFailure);
 
