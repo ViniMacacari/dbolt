@@ -627,7 +627,7 @@ export class SelectBuilderComponent implements OnInit, OnChanges {
     if (this.isAlreadyQuoted(value)) return value
 
     const sgbd = String(this.tabInfo?.dbInfo?.sgbd || '').toLowerCase()
-    if (sgbd === 'mysql') {
+    if (sgbd === 'mysql' || sgbd === 'mariadb') {
       return `\`${value.replace(/`/g, '``')}\``
     }
 
