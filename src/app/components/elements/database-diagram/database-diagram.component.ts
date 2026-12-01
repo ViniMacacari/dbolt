@@ -19,6 +19,7 @@ import {
   DiagramRequest
 } from '../../../services/diagram/database-diagram.service'
 import { AppLanguageService } from '../../../services/language/app-language.service'
+import { fadeIn, fadeInOut, popInOut } from '../../../animations/dbolt-animations'
 
 interface PositionedEntity extends DiagramEntity {
   x: number
@@ -47,7 +48,8 @@ interface EntityInteraction {
   standalone: true,
   imports: [CommonModule],
   templateUrl: './database-diagram.component.html',
-  styleUrl: './database-diagram.component.scss'
+  styleUrl: './database-diagram.component.scss',
+  animations: [fadeIn, fadeInOut, popInOut]
 })
 export class DatabaseDiagramComponent implements OnInit, OnChanges, OnDestroy, AfterViewInit {
   @Input() tabInfo: any
