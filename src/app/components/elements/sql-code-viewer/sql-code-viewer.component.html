@@ -29,9 +29,9 @@
     <div class="viewer-body">
         <div #viewerContainer class="viewer-editor" [class.viewer-editor-hidden]="!showEditor"></div>
 
-        <div class="viewer-status" *ngIf="isLoading">
+        <div class="viewer-status" *ngIf="isLoading || (isFormatting && !errorMessage)">
             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-            <span>{{ loadingMessage }}</span>
+            <span>{{ isLoading ? loadingMessage : t('sqlViewer.formatting') }}</span>
         </div>
         <p class="viewer-status error" *ngIf="!isLoading && errorMessage">{{ errorMessage }}</p>
         <p class="viewer-status" *ngIf="!isLoading && !errorMessage && !hasContent">{{ emptyMessage }}</p>
