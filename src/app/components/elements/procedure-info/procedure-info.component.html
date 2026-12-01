@@ -14,11 +14,9 @@
     </div>
 
     <div class="info procedure-info-panel">
-        <div class="ddl-panel">
-            <p class="metadata-status" *ngIf="isLoadingMetadata">{{ t('procedureInfo.loadingDdl') }}</p>
-            <p class="metadata-status error" *ngIf="metadataError">{{ metadataError }}</p>
-            <pre *ngIf="!isLoadingMetadata && !metadataError">{{ ddl || t('procedureInfo.noDdlAvailable') }}</pre>
-        </div>
+        <app-sql-code-viewer [sql]="ddl" [isLoading]="isLoadingMetadata" [errorMessage]="metadataError"
+            [loadingMessage]="t('procedureInfo.loadingDdl')" [emptyMessage]="t('procedureInfo.noDdlAvailable')">
+        </app-sql-code-viewer>
     </div>
 </div>
 
