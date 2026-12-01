@@ -1,9 +1,10 @@
-export type DatabaseLogoName = 'hana' | 'mysql' | 'oracle' | 'postgres' | 'sqlite' | 'sqlserver'
+export type DatabaseLogoName = 'hana' | 'mariadb' | 'mysql' | 'oracle' | 'postgres' | 'sqlite' | 'sqlserver'
 
 export const DATABASE_LOGO_BY_TYPE: Readonly<Record<string, DatabaseLogoName>> = {
   hana: 'hana',
   saphana: 'hana',
   mysql: 'mysql',
+  mariadb: 'mariadb',
   oracle: 'oracle',
   oracledatabase: 'oracle',
   postgres: 'postgres',
