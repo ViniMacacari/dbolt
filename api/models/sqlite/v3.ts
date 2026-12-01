@@ -1,5 +1,7 @@
 import path from 'node:path';
-import sqlite3 from 'sqlite3';
+import type sqlite3 from 'sqlite3';
+
+import { loadSqlite3 } from '../../utils/database-drivers.js';
 
 import type {
   ConnectionStatus,
@@ -128,7 +130,7 @@ class SQLiteV3 {
 
   private openDatabase(filename: string): Promise<sqlite3.Database> {
     return new Promise((resolve, reject) => {
-      const connection = new sqlite3.Database(filename, (error) => {
+      const connection = new (loadSqlite3().Database)(filename, (error) => {
         if (error) {
           reject(error);
           return;
