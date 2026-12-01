@@ -10,13 +10,15 @@ import {
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { CheckboxComponent } from '../../elements/checkbox/checkbox.component'
 import { InputListComponent } from '../../elements/input-list/input-list.component'
+import { expandCollapse, fadeIn } from '../../../animations/dbolt-animations'
 
 @Component({
   selector: 'app-ai-settings-form',
   standalone: true,
   imports: [CommonModule, FormsModule, CheckboxComponent, InputListComponent],
   templateUrl: './ai-settings-form.component.html',
-  styleUrl: './ai-settings-form.component.scss'
+  styleUrl: './ai-settings-form.component.scss',
+  animations: [expandCollapse, fadeIn]
 })
 export class AiSettingsFormComponent implements OnChanges {
   @Input() settings: AiAssistantSettings | null = null
