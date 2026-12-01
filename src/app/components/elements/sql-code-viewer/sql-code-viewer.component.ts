@@ -123,6 +123,7 @@ export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestr
         value: this.getReadyDisplayedSql() ?? '',
         language: 'sql',
         theme: this.sqlMonacoTheme.themeName,
+        extraEditorClassName: 'dbolt-sql-viewer',
         readOnly: true,
         domReadOnly: false,
         automaticLayout: true,
