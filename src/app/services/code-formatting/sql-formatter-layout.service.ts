@@ -1170,7 +1170,7 @@ export class SqlFormatterLayoutService {
       const isSubquery = /^\s*(SELECT|WITH)\b/i.test(rawContent)
       const isWindowSpecification = previousWord === 'OVER'
       const isFunctionCall = !isSubquery &&
-        /[A-Za-z0-9_$#]$/.test(result) &&
+        this.isWordCharacter(result[result.length - 1]) &&
         !this.nonFunctionWords.has(previousWord)
       const selectExpression = !isSubquery && inSelectList && !inCaseCondition
       const rawBreaksSelectFunction = isFunctionCall &&
@@ -1182,14 +1182,14 @@ export class SqlFormatterLayoutService {
       const content = this.formatParenthesizedLists(rawContent, options, selectExpression, childInsideBrokenCall)
 
       if (!isFunctionCall && this.isFullyWrapped(rawContent)) {
-        const wrapperPrefix = this.spacedParenthesisWords.has(previousWord) && !/\s$/.test(result) ? ' ' : ''
+        const wrapperPrefix = this.spacedParenthesisWords.has(previousWord) && !this.endsWithWhitespace(result) ? ' ' : ''
         result += `${wrapperPrefix}(${content.trim()})`
         index = closingIndex
         continue
       }
 
       const values = this.splitTopLevel(content, ',')
-      const insertColumnList = /\bINSERT\s+INTO\s+\S+\s*$/i.test(result)
+      const insertColumnList = /\bINSERT\s+INTO\s+\S+\s*$/i.test(this.tail(result))
       const keywordList = ['IN', 'VALUES'].includes(previousWord)
       const containsLineComment = /__DBOLT_SQL_LINE_COMMENT_\d+__/.test(content)
       const complexGrouping = this.displayLength(content) > this.arithmeticBreakMinLength && (
@@ -1213,7 +1213,7 @@ export class SqlFormatterLayoutService {
         containsLineComment ||
         complexGrouping
       const needsLeadingSpace = insertColumnList || this.spacedParenthesisWords.has(previousWord)
-      const prefix = needsLeadingSpace && !/\s$/.test(result) ? ' ' : ''
+      const prefix = needsLeadingSpace && !this.endsWithWhitespace(result) ? ' ' : ''
 
       if (shouldBreak) {
         const formattedContent = values.length > 1 && !isSubquery && !isWindowSpecification
@@ -1233,7 +1233,7 @@ export class SqlFormatterLayoutService {
   }
 
   private shouldBreakSelectFunction(precedingSql: string, content: string, values: string[]): boolean {
-    const functionName = precedingSql.match(/[A-Za-z0-9_$#.]+$/)?.[0] || ''
+    const functionName = this.getTrailingName(precedingSql)
 
     return values.length >= 3 ||
       /\bCASE\b/i.test(content) ||
@@ -1272,7 +1272,28 @@ export class SqlFormatterLayoutService {
   }
 
   private getPreviousWord(value: string): string {
-    return value.trimEnd().match(/([A-Za-z_][A-Za-z0-9_$#]*)$/)?.[1]?.toUpperCase() || ''
+    let end = value.length
+    while (end > 0 && /\s/.test(value[end - 1])) end--
+
+    let start = end
+    while (start > 0 && this.isWordCharacter(value[start - 1])) start--
+
+    return value.slice(start, end).replace(/^[^A-Za-z_]+/, '').toUpperCase()
+  }
+
+  private getTrailingName(value: string): string {
+    let start = value.length
+    while (start > 0 && /[A-Za-z0-9_$#.]/.test(value[start - 1])) start--
+
+    return value.slice(start)
+  }
+
+  private endsWithWhitespace(value: string): boolean {
+    return /\s/.test(value[value.length - 1] || '')
+  }
+
+  private tail(value: string, length: number = 200): string {
+    return value.length > length ? value.slice(-length) : value
   }
 
   private formatCommaList(values: string[], options: ResolvedSqlCodeFormatterOptions): string[] {
@@ -1431,13 +1452,20 @@ export class SqlFormatterLayoutService {
   }
 
   private breakCaseThen(sql: string): string {
-    let result = ''
+    const pieces: string[] = []
+    const wordPattern = /[A-Za-z_][A-Za-z0-9_$#]*/y
     let caseLevel = 0
+    let lineStart = 0
 
     for (let index = 0; index < sql.length;) {
-      const wordMatch = sql.slice(index).match(/^[A-Za-z_][A-Za-z0-9_$#]*/)
+      if (sql[index] === '\n') {
+        lineStart = index + 1
+      }
+
+      wordPattern.lastIndex = index
+      const wordMatch = this.isWordCharacter(sql[index - 1]) ? null : wordPattern.exec(sql)
       if (!wordMatch) {
-        result += sql[index]
+        pieces.push(sql[index])
         index++
         continue
       }
@@ -1449,11 +1477,12 @@ export class SqlFormatterLayoutService {
       } else if (upperWord === 'END' && caseLevel > 0) {
         caseLevel--
       } else if (upperWord === 'THEN' && caseLevel > 0) {
-        const currentLine = result.slice(result.lastIndexOf('\n') + 1).trim()
+        const currentLine = sql.slice(lineStart, index).trim()
         const value = this.readRestOfLine(sql, index + word.length)
 
         if (!/^WHEN\b/i.test(currentLine) || !this.fitsInlineCaseBranch(currentLine, word, value)) {
-          result = `${result.trimEnd()}\n${word}`
+          this.trimPiecesEnd(pieces)
+          pieces.push('\n', word)
           index += word.length
           continue
         }
@@ -1461,18 +1490,31 @@ export class SqlFormatterLayoutService {
         const value = this.readRestOfLine(sql, index + word.length)
 
         if (value && !/^\S+$/.test(value)) {
-          result += `${word}\n`
+          pieces.push(word, '\n')
           index += word.length
           while (sql[index] === ' ') index++
           continue
         }
       }
 
-      result += word
+      pieces.push(word)
       index += word.length
     }
 
-    return result
+    return pieces.join('')
+  }
+
+  private trimPiecesEnd(pieces: string[]): void {
+    while (pieces.length) {
+      const trimmed = pieces[pieces.length - 1].trimEnd()
+
+      if (trimmed) {
+        pieces[pieces.length - 1] = trimmed
+        return
+      }
+
+      pieces.pop()
+    }
   }
 
   private readRestOfLine(sql: string, startIndex: number): string {
@@ -1489,7 +1531,8 @@ export class SqlFormatterLayoutService {
   }
 
   private breakLogicalOperators(sql: string): string {
-    let result = ''
+    const pieces: string[] = []
+    const wordPattern = /[A-Za-z_][A-Za-z0-9_$#]*/y
     let level = 0
     const betweenLevels = new Set<number>()
     const pendingJoinLevels = new Set<number>()
@@ -1498,7 +1541,7 @@ export class SqlFormatterLayoutService {
       const char = sql[index]
       if (char === '(') {
         level++
-        result += char
+        pieces.push(char)
         index++
         continue
       }
@@ -1506,14 +1549,15 @@ export class SqlFormatterLayoutService {
         betweenLevels.delete(level)
         pendingJoinLevels.delete(level)
         level = Math.max(0, level - 1)
-        result += char
+        pieces.push(char)
         index++
         continue
       }
 
-      const wordMatch = sql.slice(index).match(/^[A-Za-z_][A-Za-z0-9_$#]*/)
+      wordPattern.lastIndex = index
+      const wordMatch = this.isWordCharacter(sql[index - 1]) ? null : wordPattern.exec(sql)
       if (!wordMatch) {
-        result += char
+        pieces.push(char)
         index++
         continue
       }
@@ -1524,7 +1568,8 @@ export class SqlFormatterLayoutService {
         pendingJoinLevels.add(level)
       } else if (upperWord === 'ON' && pendingJoinLevels.has(level)) {
         pendingJoinLevels.delete(level)
-        result = `${result.trimEnd()}\n${word}`
+        this.trimPiecesEnd(pieces)
+        pieces.push('\n', word)
         index += word.length
         continue
       } else if (upperWord === 'BETWEEN') {
@@ -1532,16 +1577,17 @@ export class SqlFormatterLayoutService {
       } else if (upperWord === 'AND' && betweenLevels.has(level)) {
         betweenLevels.delete(level)
       } else if (upperWord === 'AND' || upperWord === 'OR') {
-        result = `${result.trimEnd()}\n${word}`
+        this.trimPiecesEnd(pieces)
+        pieces.push('\n', word)
         index += word.length
         continue
       }
 
-      result += word
+      pieces.push(word)
       index += word.length
     }
 
-    return result
+    return pieces.join('')
   }
 
   private normalizeLines(sql: string, options: ResolvedSqlCodeFormatterOptions, baseLevel: number): string {
@@ -1901,10 +1947,15 @@ export class SqlFormatterLayoutService {
   }
 
   private findTopLevelWord(sql: string, word: string, startIndex: number): number {
-    return this.findTopLevelWordIndexes(sql, word, startIndex)[0] ?? -1
+    return this.findTopLevelWordIndexes(sql, word, startIndex, true)[0] ?? -1
   }
 
-  private findTopLevelWordIndexes(sql: string, word: string, startIndex: number): number[] {
+  private findTopLevelWordIndexes(
+    sql: string,
+    word: string,
+    startIndex: number,
+    firstOnly: boolean = false
+  ): number[] {
     const indexes: number[] = []
     let level = 0
     const normalizedWord = word.toLowerCase()
@@ -1924,6 +1975,7 @@ export class SqlFormatterLayoutService {
 
       if (level === 0 && this.isWordAt(sql, normalizedWord, index)) {
         indexes.push(index)
+        if (firstOnly) break
       }
     }
 
