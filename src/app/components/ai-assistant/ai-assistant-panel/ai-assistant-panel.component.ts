@@ -771,6 +771,7 @@ export class AiAssistantPanelComponent implements OnInit, AfterViewChecked, OnDe
       '',
       'sql',
       'mysql',
+      'mariadb',
       'postgres',
       'postgresql',
       'pgsql',
