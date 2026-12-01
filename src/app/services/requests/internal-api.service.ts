@@ -60,6 +60,115 @@ export class InternalApiService {
     }
   }
 
+  async postRowStream<TMeta extends Record<string, unknown>>(
+    url: string,
+    body: unknown,
+    options: {
+      signal?: AbortSignal
+      onMeta?: (meta: TMeta) => void
+      transformRow?: (row: unknown) => unknown
+    } = {}
+  ): Promise<{ meta: TMeta, rows: unknown[] }> {
+    try {
+      const session = await this.sessionToken.getSession()
+      const response = await fetch(session.baseUrl + url, {
+        method: 'POST',
+        cache: 'no-store',
+        credentials: 'omit',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/x-ndjson, application/json',
+          [session.tokenHeader]: session.token
+        },
+        body: JSON.stringify(body),
+        signal: options.signal
+      })
+
+      if (!response.ok) {
+        throw await this.buildFetchFailure(response)
+      }
+
+      const transformRow = options.transformRow || ((row: unknown) => row)
+      const contentType = response.headers.get('content-type') || ''
+
+      if (!contentType.includes('application/x-ndjson') || !response.body) {
+        const payload = await response.json() as TMeta & { result?: unknown }
+        const rows = Array.isArray(payload.result) ? payload.result : []
+        options.onMeta?.(payload)
+
+        for (let index = 0; index < rows.length; index++) {
+          rows[index] = transformRow(rows[index])
+        }
+
+        return { meta: payload, rows }
+      }
+
+      return await this.readRowStream<TMeta>(response.body, options.onMeta, transformRow)
+    } catch (error: unknown) {
+      if (this.isAbortError(error)) {
+        throw error
+      }
+
+      throw this.handleError(error)
+    }
+  }
+
+  private async readRowStream<TMeta extends Record<string, unknown>>(
+    body: ReadableStream<Uint8Array>,
+    onMeta: ((meta: TMeta) => void) | undefined,
+    transformRow: (row: unknown) => unknown
+  ): Promise<{ meta: TMeta, rows: unknown[] }> {
+    const reader = body.getReader()
+    const decoder = new TextDecoder()
+    const rows: unknown[] = []
+    let buffer = ''
+    let meta: TMeta | null = null
+    let expectedRows: number | null = null
+
+    const handleLine = (line: string): void => {
+      if (!line.trim()) return
+
+      const parsed = JSON.parse(line) as unknown
+
+      if (Array.isArray(parsed)) {
+        for (const row of parsed) {
+          rows.push(transformRow(row))
+        }
+        return
+      }
+
+      const record = parsed as Record<string, unknown>
+      if (record['type'] === 'meta') {
+        meta = record as TMeta
+        onMeta?.(meta)
+      } else if (record['type'] === 'end') {
+        expectedRows = Number(record['rowCount'])
+      }
+    }
+
+    while (true) {
+      const { done, value } = await reader.read()
+      buffer += decoder.decode(value, { stream: !done })
+
+      let newlineIndex = buffer.indexOf('\n')
+      while (newlineIndex !== -1) {
+        handleLine(buffer.slice(0, newlineIndex))
+        buffer = buffer.slice(newlineIndex + 1)
+        newlineIndex = buffer.indexOf('\n')
+      }
+
+      if (done) break
+    }
+
+    handleLine(buffer)
+
+    if (!meta || expectedRows === null || rows.length !== expectedRows) {
+      throw new Error('The query result ended before all rows were received.')
+    }
+
+    return { meta, rows }
+  }
+
   isAbortError(error: unknown): boolean {
     return error instanceof DOMException && error.name === 'AbortError'
   }
