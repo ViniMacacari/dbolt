@@ -1,8 +1,10 @@
-import hana, {
-  type Connection as HanaConnection,
-  type HanaParameterList,
-  type Statement as HanaStatement
+import type {
+  Connection as HanaConnection,
+  HanaParameterList,
+  Statement as HanaStatement
 } from '@sap/hana-client';
+
+import { loadHanaClient } from '../../utils/database-drivers.js';
 
 import type {
   ConnectionStatus,
@@ -38,7 +40,7 @@ class HanaV1 {
       TCPKEEPALIVECOUNT: Math.max(1, DB_KEEP_ALIVE_PROBES),
       ...config
     };
-    const connection = hana.createConnection();
+    const connection = loadHanaClient().createConnection();
 
     try {
       await this.openConnection(connection, normalizedConfig);
