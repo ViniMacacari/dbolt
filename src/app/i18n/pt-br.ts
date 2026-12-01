@@ -686,6 +686,7 @@ export const ptBrTranslations: TranslationCatalog = {
   'aiAssistant.send': 'Enviar',
   'aiAssistant.stop': 'Parar',
   'aiAssistant.thoughtFor': 'Pensou por {seconds}s',
+  'aiAssistant.reasoningTitle': 'Raciocínio da IA',
   'aiAssistant.retryAnswer': 'Tentar novamente',
   'aiAssistant.retryAnswerHint': 'Descarta esta resposta e gera outra a partir deste ponto da conversa.',
   'aiAssistant.editMessage': 'Editar',
