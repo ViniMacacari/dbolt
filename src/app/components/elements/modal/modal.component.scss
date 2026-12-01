@@ -1,0 +1,133 @@
+@keyframes app-modal-backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes app-modal-backdrop-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes app-modal-in {
+    from { opacity: 0; transform: translateY(12px) scale(.985); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes app-modal-out {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(16px) scale(.97); }
+}
+
+.app-modal-backdrop {
+    align-items: center;
+    animation: app-modal-backdrop-in .16s ease;
+    background: rgba(0, 0, 0, .62);
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    padding: 26px;
+    position: fixed;
+    z-index: 12500;
+
+    &.closing {
+        animation: app-modal-backdrop-out .18s ease forwards;
+        pointer-events: none;
+
+        .app-modal {
+            animation: app-modal-out .18s cubic-bezier(.4, 0, .2, 1) forwards;
+        }
+    }
+}
+
+.app-modal {
+    animation: app-modal-in .2s cubic-bezier(.2, .8, .2, 1);
+    background: var(--dbolt-1b1b1b);
+    border: 1px solid var(--dbolt-353535);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .52);
+    color: var(--dbolt-f2f2f2);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Nunito';
+    max-height: calc(100vh - 52px);
+    width: 100%;
+
+    &.app-modal-sm {
+        max-width: 380px;
+    }
+
+    &.app-modal-md {
+        max-width: 460px;
+    }
+
+    &.app-modal-lg {
+        max-width: 720px;
+    }
+}
+
+.app-modal-header {
+    align-items: flex-start;
+    border-bottom: 1px solid var(--dbolt-302d2d);
+    display: flex;
+    flex: 0 0 auto;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 15px 17px 12px;
+}
+
+.app-modal-heading {
+    min-width: 0;
+
+    p {
+        color: var(--dbolt-8f8f8f);
+        font-size: .66em;
+        font-weight: 800;
+        letter-spacing: .06em;
+        margin: 0;
+        text-transform: uppercase;
+    }
+
+    h2 {
+        font-size: 1.02em;
+        font-weight: 800;
+        margin: 3px 0 0;
+    }
+
+    small {
+        color: var(--dbolt-d8e9fb);
+        display: block;
+        font-size: .72em;
+        font-weight: 700;
+        margin-top: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.app-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 15px 17px;
+}
+
+.app-modal-footer {
+    border-top: 1px solid var(--dbolt-302d2d);
+    display: flex;
+    flex: 0 0 auto;
+    gap: 9px;
+    justify-content: flex-end;
+    padding: 12px 17px 14px;
+
+    &:empty {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-modal-backdrop,
+    .app-modal {
+        animation: none;
+    }
+}
