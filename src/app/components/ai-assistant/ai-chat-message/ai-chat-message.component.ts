@@ -299,7 +299,8 @@ export class AiChatMessageComponent implements OnChanges, OnDestroy {
       'sqlserver',
       'hana',
       'oracle',
-      'plsql'
+      'plsql',
+      'firebird'
     ])
 
     if (sqlLanguages.has(normalizedLanguage)) return true
