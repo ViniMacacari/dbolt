@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core'
 import { GetDbschemaService } from '../db-info/get-dbschema.service'
 import { InternalApiService } from '../requests/internal-api.service'
 import { ConnectionContextService } from '../connection-context/connection-context.service'
+import { RepeatedStringDeduplicator } from '../../utils/query-result-memory'
 
 @Injectable({
   providedIn: 'root'
@@ -73,15 +74,22 @@ export class RunQueryService {
       maxLines: lines,
       connectionKey: db.connectionKey
     }
-    const response: any = signal
-      ? await this.IAPI.postWithSignal(url, body, signal)
-      : await this.IAPI.post(url, body)
+    const deduplicator = new RepeatedStringDeduplicator()
+    const { meta, rows } = await this.IAPI.postRowStream<Record<string, any>>(url, body, {
+      signal,
+      onMeta: (receivedMeta) => {
+        const expectedRows = Number(receivedMeta['rowCount'] ?? receivedMeta['result']?.length ?? 0)
+        deduplicator.setExpectedRows(expectedRows)
+      },
+      transformRow: (row) => deduplicator.add(row)
+    })
+    const response: any = meta
 
     this.queryLines = response.totalRows
     this.queryColumns = response.columns || []
 
-    if (response?.result && Array.isArray(response.result)) {
-      return response.result
+    if (response?.type === 'meta' || Array.isArray(response?.result)) {
+      return rows
     } else if (response.success) {
       return [{
         Status: 'Success',
