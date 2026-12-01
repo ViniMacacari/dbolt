@@ -28,12 +28,16 @@ export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestr
 
   viewMode: SqlCodeViewMode = 'formatted'
   copied: boolean = false
+  isFormatting: boolean = false
   lineCount: number = 0
 
   private editor?: monaco.editor.IStandaloneCodeEditor
   private visibilityObserver?: IntersectionObserver
   private wasHidden = false
   private copiedTimer?: ReturnType<typeof setTimeout>
+  private formatTimer?: ReturnType<typeof setTimeout>
+  private formatRequestId = 0
+  private readonly formatDelayMs = 30
   private formattedCache: { source: string; signature: string; value: string } | null = null
   private readonly subscriptions = new Subscription()
 
@@ -57,7 +61,7 @@ export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestr
   }
 
   get showEditor(): boolean {
-    return !this.isLoading && !this.errorMessage && this.hasContent
+    return !this.isLoading && !this.errorMessage && this.hasContent && !this.isFormatting
   }
 
   ngAfterViewInit(): void {
@@ -71,6 +75,8 @@ export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestr
 
   ngOnDestroy(): void {
     clearTimeout(this.copiedTimer)
+    clearTimeout(this.formatTimer)
+    this.formatRequestId++
     this.subscriptions.unsubscribe()
     this.visibilityObserver?.disconnect()
     this.editor?.getModel()?.dispose()
@@ -114,7 +120,7 @@ export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestr
 
     this.zone.runOutsideAngular(() => {
       this.editor = monaco.editor.create(container, {
-        value: this.resolveDisplayedSql(),
+        value: this.getReadyDisplayedSql() ?? '',
         language: 'sql',
         theme: this.sqlMonacoTheme.themeName,
         readOnly: true,
@@ -145,7 +151,7 @@ export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestr
       })
     })
 
-    this.updateLineCount()
+    this.refreshContent()
   }
 
   private observeVisibility(): void {
@@ -183,13 +189,34 @@ export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestr
   }
 
   private refreshContent(resetScroll: boolean = false): void {
-    const model = this.editor?.getModel()
-    if (!this.editor || !model) {
-      this.lineCount = this.countLines(this.resolveDisplayedSql())
+    const ready = this.getReadyDisplayedSql()
+    clearTimeout(this.formatTimer)
+
+    if (ready !== null) {
+      this.formatRequestId++
+      this.isFormatting = false
+      this.applyValue(ready, resetScroll)
       return
     }
 
-    const value = this.resolveDisplayedSql()
+    const requestId = ++this.formatRequestId
+    this.isFormatting = true
+    this.formatTimer = setTimeout(() => {
+      if (requestId !== this.formatRequestId) return
+
+      const value = this.formatAndCache()
+      this.isFormatting = false
+      this.applyValue(value, true)
+    }, this.formatDelayMs)
+  }
+
+  private applyValue(value: string, resetScroll: boolean): void {
+    const model = this.editor?.getModel()
+    if (!this.editor || !model) {
+      this.lineCount = this.countLines(value)
+      return
+    }
+
     if (model.getValue() !== value) {
       model.setValue(value)
     }
@@ -201,23 +228,23 @@ export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestr
     this.updateLineCount()
   }
 
-  private resolveDisplayedSql(): string {
+  private getReadyDisplayedSql(): string | null {
     const source = this.sql || ''
     if (this.viewMode === 'original' || !source.trim()) return source
 
-    const options = {
-      indentSize: this.appSettings.getSqlFormatterIndentSize(),
-      uppercaseKeywords: this.appSettings.shouldUppercaseSqlFormatterKeywords(),
-      commaStyle: this.appSettings.getSqlFormatterCommaStyle(),
-      blankLineBetweenStatements: this.appSettings.shouldAddBlankLineBetweenSqlStatements(),
-      indentCreateBody: this.appSettings.shouldIndentSqlCreateBody()
-    }
-    const signature = JSON.stringify(options)
+    const cache = this.formattedCache
+    return cache?.source === source && cache.signature === this.getFormatterSignature()
+      ? cache.value
+      : null
+  }
 
-    if (this.formattedCache?.source === source && this.formattedCache.signature === signature) {
-      return this.formattedCache.value
-    }
+  private resolveDisplayedSql(): string {
+    return this.getReadyDisplayedSql() ?? this.formatAndCache()
+  }
 
+  private formatAndCache(): string {
+    const source = this.sql || ''
+    const options = this.getFormatterOptions()
     let value = source
 
     try {
@@ -226,8 +253,22 @@ export class SqlCodeViewerComponent implements AfterViewInit, OnChanges, OnDestr
       console.warn('Could not format the SQL definition.', error)
     }
 
-    this.formattedCache = { source, signature, value }
+    this.formattedCache = { source, signature: JSON.stringify(options), value }
     return value
+  }
+
+  private getFormatterOptions() {
+    return {
+      indentSize: this.appSettings.getSqlFormatterIndentSize(),
+      uppercaseKeywords: this.appSettings.shouldUppercaseSqlFormatterKeywords(),
+      commaStyle: this.appSettings.getSqlFormatterCommaStyle(),
+      blankLineBetweenStatements: this.appSettings.shouldAddBlankLineBetweenSqlStatements(),
+      indentCreateBody: this.appSettings.shouldIndentSqlCreateBody()
+    }
+  }
+
+  private getFormatterSignature(): string {
+    return JSON.stringify(this.getFormatterOptions())
   }
 
   private applyTheme(): void {
