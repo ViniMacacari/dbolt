@@ -1191,7 +1191,7 @@ export class SqlFormatterLayoutService {
       const values = this.splitTopLevel(content, ',')
       const insertColumnList = /\bINSERT\s+INTO\s+\S+\s*$/i.test(this.tail(result))
       const keywordList = ['IN', 'VALUES'].includes(previousWord)
-      const containsLineComment = /__DBOLT_SQL_LINE_COMMENT_\d+__/.test(content)
+      const containsLineComment = this.hasTopLevelLineComment(content)
       const complexGrouping = this.displayLength(content) > this.arithmeticBreakMinLength && (
         this.hasTopLevelLogicalOperator(content) ||
         this.hasTopLevelArithmeticOperator(content)
@@ -1239,6 +1239,25 @@ export class SqlFormatterLayoutService {
       /\bCASE\b/i.test(content) ||
       this.hasTopLevelOperator(content, ['+', '-', '*', '/']) ||
       this.displayLength(`${functionName}(${content.trim()})`) > this.selectFunctionMaxLength
+  }
+
+  private hasTopLevelLineComment(value: string): boolean {
+    const marker = '__DBOLT_SQL_LINE_COMMENT_'
+    let level = 0
+
+    for (let index = 0; index < value.length; index++) {
+      const char = value[index]
+
+      if (char === '(') {
+        level++
+      } else if (char === ')') {
+        level = Math.max(0, level - 1)
+      } else if (level === 0 && char === '_' && value.startsWith(marker, index)) {
+        return true
+      }
+    }
+
+    return false
   }
 
   private isFullyWrapped(value: string): boolean {
@@ -1438,7 +1457,7 @@ export class SqlFormatterLayoutService {
       .replace(/\s+(VALUES)\b/gi, '\n$1')
       .replace(/\s+(SET)\b\s*/gi, '\n$1\n')
       .replace(
-        /\s+(UNION(?:\s+ALL)?|INTERSECT|EXCEPT|MINUS)\s+(?=SELECT\b|WITH\b|\()/gi,
+        /\s+(UNION(?:\s+ALL)?|INTERSECT|EXCEPT|MINUS)\s*(?=SELECT\b|WITH\b|\()/gi,
         `\n${this.blankLineMarker}\n$1\n${this.blankLineMarker}\n`
       )
       .replace(/\s+((?:INNER|LEFT(?:\s+OUTER)?|RIGHT(?:\s+OUTER)?|FULL(?:\s+OUTER)?|CROSS)?\s*JOIN)\b/gi, '\n$1')
@@ -1645,7 +1664,7 @@ export class SqlFormatterLayoutService {
           for (let index = 0; index < netParentheses; index++) {
             contexts.push({
               openerLevel: level,
-              contentLevel: level + 1,
+              contentLevel: index === netParentheses - 1 ? level + 1 : level,
               blockDepth: blocks.length,
               outerSection: section
             })
