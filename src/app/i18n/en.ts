@@ -645,6 +645,7 @@ export const enTranslations: TranslationCatalog = {
   'sqlViewer.lines': '{count} lines',
   'sqlViewer.copyAll': 'Copy all',
   'sqlViewer.copied': 'Copied',
+  'sqlViewer.formatting': 'Formatting DDL...',
 
   'queryAssistant.select': 'Select',
   'queryAssistant.title': 'Query Assistant',
