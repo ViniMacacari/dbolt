@@ -20,39 +20,43 @@
 
             <div class="my-4"></div>
 
-            <h2 *ngIf="sgbd" class="subtitle">{{ t('connection.version') }}</h2>
-            <app-input-list #version *ngIf="sgbd && !isEditing" [list]="versionList" [displayKey]="'name'" [width]="'400px'"
-                [placeholder]="t('connection.versionPlaceholder')"
-                (itemSelected)="onVersionSelected($event)">
-            </app-input-list>
-            <input *ngIf="sgbd && isEditing" [value]="sgbdVersion" type="text" class="input-page" readonly />
+            <div *ngIf="sgbd" @expandCollapse>
+                <h2 class="subtitle">{{ t('connection.version') }}</h2>
+                <app-input-list #version *ngIf="!isEditing" [list]="versionList" [displayKey]="'name'" [width]="'400px'"
+                    [placeholder]="t('connection.versionPlaceholder')"
+                    (itemSelected)="onVersionSelected($event)">
+                </app-input-list>
+                <input *ngIf="isEditing" [value]="sgbdVersion" type="text" class="input-page" readonly />
+            </div>
 
             <div class="my-4"></div>
 
-            <div *ngIf="sgbd && sgbdVersion" class="d-flex align-items-center w-100">
-                <h2 class="subtitle w-100">{{ t('connection.details') }}</h2>
-                <div class="img-test">
-                    <img [src]="getDatabaseLogoPath()" height="20px" width="20px">
+            <div *ngIf="sgbd && sgbdVersion" @expandCollapse>
+                <div class="d-flex align-items-center w-100">
+                    <h2 class="subtitle w-100">{{ t('connection.details') }}</h2>
+                    <div class="img-test">
+                        <img [src]="getDatabaseLogoPath()" height="20px" width="20px">
+                    </div>
                 </div>
-            </div>
-            <div *ngIf="sgbd && sgbdVersion" class="d-flex flex-column w-100 gap-2">
-                <div class="d-flex w-100 gap-2">
-                    <app-sqlite-file-explorer *ngIf="isSQLite" [(selectedPath)]="connectionConfig.host"></app-sqlite-file-explorer>
-                    <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.host" type="text" class="input-page"
-                        [placeholder]="getHostPlaceholder()" />
-                    <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.port" type="number" class="input-page input-min"
-                        [placeholder]="t('connection.portPlaceholder')" />
-                </div>
-                <input *ngIf="isOracle" [(ngModel)]="connectionConfig.serviceName" type="text" class="input-page"
-                    [placeholder]="t('connection.serviceNamePlaceholder')" />
-                <input *ngIf="isFirebird" [(ngModel)]="connectionConfig.databasePath" type="text" class="input-page"
-                    [placeholder]="t('connection.databasePathPlaceholder')" />
-                <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.user" type="text" class="input-page"
-                    [placeholder]="t('connection.userPlaceholder')" />
-                <div class="d-flex w-100 gap-2">
-                    <input [(ngModel)]="connectionConfig.password" type="password" class="input-page"
-                        [placeholder]="t('connection.passwordPlaceholder')" *ngIf="!isSQLite" />
-                    <button class="btn-page-2 bg-blue" (click)="testConnection()">{{ t('connection.try') }}</button>
+                <div class="d-flex flex-column w-100 gap-2">
+                    <div class="d-flex w-100 gap-2">
+                        <app-sqlite-file-explorer *ngIf="isSQLite" [(selectedPath)]="connectionConfig.host"></app-sqlite-file-explorer>
+                        <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.host" type="text" class="input-page"
+                            [placeholder]="getHostPlaceholder()" />
+                        <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.port" type="number" class="input-page input-min"
+                            [placeholder]="t('connection.portPlaceholder')" />
+                    </div>
+                    <input *ngIf="isOracle" [(ngModel)]="connectionConfig.serviceName" type="text" class="input-page"
+                        [placeholder]="t('connection.serviceNamePlaceholder')" />
+                    <input *ngIf="isFirebird" [(ngModel)]="connectionConfig.databasePath" type="text" class="input-page"
+                        [placeholder]="t('connection.databasePathPlaceholder')" />
+                    <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.user" type="text" class="input-page"
+                        [placeholder]="t('connection.userPlaceholder')" />
+                    <div class="d-flex w-100 gap-2">
+                        <input [(ngModel)]="connectionConfig.password" type="password" class="input-page"
+                            [placeholder]="t('connection.passwordPlaceholder')" *ngIf="!isSQLite" />
+                        <button class="btn-page-2 bg-blue" (click)="testConnection()">{{ t('connection.try') }}</button>
+                    </div>
                 </div>
             </div>
 
