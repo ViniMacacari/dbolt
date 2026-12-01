@@ -20,12 +20,12 @@
             </button>
         </div>
 
-        <div class="message-reasoning" *ngIf="hasReasoning && reasoningExpanded">{{ message.reasoning }}</div>
+        <div class="message-reasoning" *ngIf="hasReasoning && reasoningExpanded" @expandCollapse>{{ message.reasoning }}</div>
 
         <div class="message-content text-min" *ngIf="!editing" [innerHTML]="formattedContent"
             (click)="onFormattedContentClick($event)"></div>
 
-        <div class="message-edit" *ngIf="editing">
+        <div class="message-edit" *ngIf="editing" @fadeIn>
             <textarea #editInput class="input-page message-edit-input" [(ngModel)]="draft"
                 (keydown)="onEditKeydown($event)"></textarea>
             <div class="message-edit-actions">
