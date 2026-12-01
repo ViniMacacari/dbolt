@@ -48,19 +48,19 @@
             </div>
         </div>
 
-        <p class="conversation-loading text-min-gray" *ngIf="loadingConversations">
+        <p class="conversation-loading text-min-gray" *ngIf="loadingConversations" @fadeInOut>
             {{ t('aiAssistant.loadingConversations') }}
         </p>
     </div>
 
     <div class="separator my-3"></div>
 
-    <div class="connection ai-status" *ngIf="errorMessage">
+    <div class="connection ai-status" *ngIf="errorMessage" @slideInOut>
         {{ errorMessage }}
     </div>
 
     <div class="connection ai-config-needed"
-        *ngIf="!loadingSettings && !settings?.hasApiKey && messages.length > 0">
+        *ngIf="!loadingSettings && !settings?.hasApiKey && messages.length > 0" @slideInOut>
         <p>{{ t('aiAssistant.settingsRequired') }}</p>
         <app-button [compact]="true" (pressed)="settingsRequested.emit()">
             {{ t('aiAssistant.openSettings') }}
@@ -69,7 +69,7 @@
 
     <div class="connections ai-chat" #messagesContainer>
         <div class="connection ai-empty ai-configuration-empty"
-            *ngIf="messages.length === 0 && !loadingSettings && !canChat">
+            *ngIf="messages.length === 0 && !loadingSettings && !canChat" @fadeIn>
             <img src="icons/ai.png" [alt]="t('aiAssistant.assistant')">
             <strong>{{ t('aiAssistant.setupRequiredTitle') }}</strong>
             <p>{{ t('aiAssistant.settingsRequired') }}</p>
@@ -78,12 +78,13 @@
             </app-button>
         </div>
 
-        <div class="connection ai-empty" *ngIf="messages.length === 0 && (loadingSettings || canChat)">
+        <div class="connection ai-empty" *ngIf="messages.length === 0 && (loadingSettings || canChat)" @fadeIn>
             <img src="icons/ai.png" [alt]="t('aiAssistant.assistant')">
             <p class="text-min-gray">{{ t('aiAssistant.emptyState') }}</p>
         </div>
 
-        <div #messageItem *ngFor="let message of messages; trackBy: trackMessage">
+        <div #messageItem *ngFor="let message of messages; trackBy: trackMessage"
+            [@fadeInWhen]="isMessageAnimated(message) ? 'animate' : 'static'">
             <app-ai-chat-message [message]="message" [sqlAction]="getSqlAction(message)"
                 [actionsDisabled]="sending || loadingConversations" [canRetry]="canRetryMessage(message)"
                 [canEdit]="canEditMessage(message)" (sqlRequested)="openSqlInEditor($event, message)"
@@ -91,7 +92,7 @@
             </app-ai-chat-message>
         </div>
 
-        <div class="thinking-message" *ngIf="sending" aria-live="polite">
+        <div class="thinking-message" *ngIf="sending" @slideInOut aria-live="polite">
             <div class="thinking-avatar" aria-hidden="true">
                 <img src="icons/ai.png" [alt]="t('aiAssistant.assistant')">
             </div>
@@ -107,20 +108,24 @@
                     <span class="thinking-toggle" [class.expanded]="thinkingExpanded" aria-hidden="true">›</span>
                 </button>
 
-                <ol class="thinking-progress" id="ai-thinking-progress" *ngIf="thinkingExpanded">
-                    <li *ngFor="let step of visibleThinkingSteps; let stepIndex = index"
-                        [class.current]="stepIndex === visibleThinkingSteps.length - 1">
-                        <span class="thinking-step-marker" aria-hidden="true"></span>
-                        <span>{{ getThinkingStepLabel(step) }}</span>
-                    </li>
-                </ol>
+                <div *ngIf="thinkingExpanded" @expandCollapse>
+                    <ol class="thinking-progress" id="ai-thinking-progress">
+                        <li *ngFor="let step of visibleThinkingSteps; let stepIndex = index" @listItemInOut
+                            [class.current]="stepIndex === visibleThinkingSteps.length - 1">
+                            <span class="thinking-step-marker" aria-hidden="true"></span>
+                            <span>{{ getThinkingStepLabel(step) }}</span>
+                        </li>
+                    </ol>
+                </div>
 
-                <div #reasoningContainer class="thinking-reasoning" *ngIf="liveReasoning"
-                    [attr.aria-label]="t('aiAssistant.reasoningTitle')">{{ liveReasoning }}</div>
+                <div *ngIf="liveReasoning" @expandCollapse>
+                    <div #reasoningContainer class="thinking-reasoning"
+                        [attr.aria-label]="t('aiAssistant.reasoningTitle')">{{ liveReasoning }}</div>
+                </div>
             </div>
         </div>
 
-        <div class="live-answer" *ngIf="sending && liveAnswerMessage" aria-live="polite">
+        <div class="live-answer" *ngIf="sending && liveAnswerMessage" @fadeIn aria-live="polite">
             <app-ai-chat-message [message]="liveAnswerMessage" [actionsDisabled]="true" [streaming]="true">
             </app-ai-chat-message>
         </div>
@@ -132,7 +137,7 @@
         <div class="ai-model-picker">
             <div class="ai-model-picker-heading">
                 <span>{{ t('aiAssistant.model') }}</span>
-                <small *ngIf="modelStatusMessage">{{ modelStatusMessage }}</small>
+                <small *ngIf="modelStatusMessage" @fadeInOut>{{ modelStatusMessage }}</small>
             </div>
             <app-input-list [list]="modelOptions" [displayKey]="'label'" [valueKey]="'value'"
                 [selectedValue]="settings?.model || null" [width]="'100%'" [compact]="true"
@@ -185,7 +190,8 @@
                 </button>
             </div>
 
-            <div class="conversation-tabs conversation-modal-list" *ngIf="!loadingConversations">
+            <div class="conversation-tabs conversation-modal-list" *ngIf="!loadingConversations"
+                [@listStagger]="conversations.length">
                 <div class="conversation-tab" *ngFor="let conversation of conversations; trackBy: trackConversation"
                     [class.active]="conversation.id === activeConversationId">
                     <button type="button" class="conversation-select" (click)="selectConversation(conversation)"
@@ -200,12 +206,12 @@
                     </button>
                 </div>
 
-                <p class="conversation-empty" *ngIf="conversations.length === 0">
+                <p class="conversation-empty" *ngIf="conversations.length === 0" @fadeIn>
                     {{ t('aiAssistant.noConversations') }}
                 </p>
             </div>
 
-            <p class="conversation-loading text-min-gray" *ngIf="loadingConversations">
+            <p class="conversation-loading text-min-gray" *ngIf="loadingConversations" @fadeIn>
                 {{ t('aiAssistant.loadingConversations') }}
             </p>
     </div>
