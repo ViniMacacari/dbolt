@@ -1,4 +1,6 @@
-import { Client, type ClientConfig } from 'pg';
+import type { Client, ClientConfig } from 'pg';
+
+import { loadPg } from '../../utils/database-drivers.js';
 
 import type {
   ConnectionStatus,
@@ -43,7 +45,7 @@ class PgV1 {
         ? { statement_timeout: DB_STATEMENT_TIMEOUT_MS, query_timeout: DB_STATEMENT_TIMEOUT_MS }
         : {})
     };
-    const connection = new Client(normalizedConfig);
+    const connection = new (loadPg().Client)(normalizedConfig);
 
     watchConnectionFailures(connection, 'PostgreSQL', () => {
       this.dropLostConnection(key, connection);
