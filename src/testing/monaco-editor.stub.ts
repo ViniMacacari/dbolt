@@ -60,6 +60,12 @@ class FakeTextModel {
     return this.value.split(/\r\n|\r|\n/)[lineNumber - 1] || ''
   }
 
+  getLineCount(): number {
+    return this.value.split(/\r\n|\r|\n/).length
+  }
+
+  dispose(): void { }
+
   getFullModelRange(): Range {
     const lines = this.value.split(/\r\n|\r|\n/)
     return new Range(1, 1, lines.length, (lines.at(-1) || '').length + 1)
@@ -151,6 +157,9 @@ class FakeCodeEditor {
   focus(): void { }
   layout(): void { }
   dispose(): void { }
+  saveViewState(): unknown { return null }
+  restoreViewState(_state: unknown): void { }
+  setScrollPosition(_position: { scrollTop?: number; scrollLeft?: number }): void { }
   getScrollLeft(): number { return 0 }
   getDomNode(): HTMLElement { return this.host }
   getLayoutInfo(): { width: number; contentLeft: number; verticalScrollbarWidth: number } {
@@ -207,6 +216,9 @@ export namespace editor {
     layout(): void
     focus(): void
     dispose(): void
+    saveViewState(): any
+    restoreViewState(state: any): void
+    setScrollPosition(position: { scrollTop?: number; scrollLeft?: number }): void
     onDidChangeModelContent(listener: (event: IModelContentChangedEvent) => void): IDisposable
     onMouseDown(listener: (event: IEditorMouseEvent) => void): IDisposable
     onMouseMove(listener: (event: IEditorMouseEvent) => void): IDisposable
@@ -222,6 +234,9 @@ export namespace editor {
   export interface ITextModel {
     readonly uri: { toString(): string }
     getValue(): string
+    setValue(value: string): void
+    getLineCount(): number
+    dispose(): void
     getLineContent(lineNumber: number): string
     getFullModelRange(): IRange
     getValueInRange(range: IRange): string

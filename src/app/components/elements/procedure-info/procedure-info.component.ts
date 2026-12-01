@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common'
 import { ToastComponent } from '../../toast/toast.component'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { DatabaseMetadataService } from '../../../services/db-metadata/database-metadata.service'
+import { SqlCodeViewerComponent } from '../sql-code-viewer/sql-code-viewer.component'
 
 @Component({
   selector: 'app-procedure-info',
   standalone: true,
-  imports: [CommonModule, ToastComponent],
+  imports: [CommonModule, ToastComponent, SqlCodeViewerComponent],
   templateUrl: './procedure-info.component.html',
   styleUrl: './procedure-info.component.scss',
   encapsulation: ViewEncapsulation.None

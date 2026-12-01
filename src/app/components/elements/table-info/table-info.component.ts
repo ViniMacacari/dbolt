@@ -8,6 +8,7 @@ import { TableDataQueryService } from '../../../services/table-data-query/table-
 import { TableQueryComponent } from '../table-query/table-query.component'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { DatabaseMetadataService } from '../../../services/db-metadata/database-metadata.service'
+import { SqlCodeViewerComponent } from '../sql-code-viewer/sql-code-viewer.component'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -17,7 +18,7 @@ type MetadataRow = Record<string, any>
 @Component({
   selector: 'app-table-info',
   standalone: true,
-  imports: [CommonModule, ToastComponent, TableQueryComponent, AgGridAngular],
+  imports: [CommonModule, ToastComponent, TableQueryComponent, AgGridAngular, SqlCodeViewerComponent],
   templateUrl: './table-info.component.html',
   styleUrl: './table-info.component.scss',
   encapsulation: ViewEncapsulation.None
@@ -31,11 +32,11 @@ export class TableInfoComponent implements OnInit, OnChanges, OnDestroy, AfterVi
 
   @ViewChild('metadataGridWrapper') metadataGridWrapper?: ElementRef<HTMLDivElement>
 
-  showData: boolean = true
+  showData: boolean = false
   showColumns: boolean = false
   showKeys: boolean = false
   showIndexes: boolean = false
-  showDDL: boolean = false
+  showDDL: boolean = true
 
   isLoadingMetadata: boolean = false
   columnsRows: MetadataRow[] = []
@@ -65,7 +66,7 @@ export class TableInfoComponent implements OnInit, OnChanges, OnDestroy, AfterVi
   }
 
   private gridApi?: GridApi
-  activeView: TableInfoView = 'data'
+  activeView: TableInfoView = 'ddl'
   private isRestoringGridState = false
   private metadataRequestId = 0
   private dataRequestId = 0
@@ -81,8 +82,7 @@ export class TableInfoComponent implements OnInit, OnChanges, OnDestroy, AfterVi
 
   ngOnInit(): void {
     this.restoreTableInfoState()
-    void this.loadTableMetadata()
-    void this.loadTableData()
+    void this.loadTabContent()
   }
 
   ngAfterViewInit(): void {
@@ -101,9 +101,17 @@ export class TableInfoComponent implements OnInit, OnChanges, OnDestroy, AfterVi
       (changes['tabInfo'] && !changes['tabInfo'].firstChange)
     ) {
       this.restoreTableInfoState()
-      void this.loadTableMetadata()
-      void this.loadTableData()
+      void this.loadTabContent()
     }
+  }
+
+  private async loadTabContent(): Promise<void> {
+    if (!this.restoreTableDataState()) {
+      this.isLoadingData = true
+    }
+
+    await this.loadTableMetadata()
+    await this.loadTableData()
   }
 
   @HostListener('window:resize')
@@ -246,6 +254,7 @@ export class TableInfoComponent implements OnInit, OnChanges, OnDestroy, AfterVi
       this.dataRows = []
       this.dataColumns = []
       this.dataErrorMessage = this.t('tableInfo.noTableContext')
+      this.isLoadingData = false
       return
     }
 

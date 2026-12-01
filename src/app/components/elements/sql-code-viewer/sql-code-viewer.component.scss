@@ -1,0 +1,137 @@
+:host {
+    display: flex;
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+}
+
+.sql-code-viewer {
+    background-color: var(--dbolt-1b1b1b);
+    border: 1px solid var(--dbolt-363535);
+    border-radius: 10px;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.viewer-toolbar {
+    align-items: center;
+    border-bottom: 1px solid var(--dbolt-363535);
+    display: flex;
+    flex: 0 0 auto;
+    gap: 12px;
+    padding: 8px 10px;
+}
+
+.viewer-mode {
+    background-color: var(--dbolt-262626);
+    border: 1px solid var(--dbolt-363535);
+    border-radius: 8px;
+    display: inline-flex;
+    padding: 2px;
+
+    button {
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        color: var(--dbolt-969696);
+        cursor: pointer;
+        font-family: 'Nunito';
+        font-size: .82em;
+        font-weight: 600;
+        padding: 4px 12px;
+        transition: background-color .15s ease, color .15s ease;
+
+        &:hover {
+            color: var(--dbolt-e8eaed);
+        }
+
+        &.active {
+            background-color: var(--dbolt-3d3a3a);
+            color: var(--dbolt-e8eaed);
+        }
+    }
+}
+
+.viewer-meta {
+    color: var(--dbolt-969696);
+    font-family: 'Nunito';
+    font-size: .8em;
+    margin-left: auto;
+}
+
+.viewer-action {
+    align-items: center;
+    background-color: var(--dbolt-262626);
+    border: 1px solid var(--dbolt-363535);
+    border-radius: 8px;
+    color: var(--dbolt-e8eaed);
+    cursor: pointer;
+    display: inline-flex;
+    font-family: 'Nunito';
+    font-size: .82em;
+    font-weight: 600;
+    gap: 6px;
+    padding: 5px 12px;
+    transition: background-color .15s ease, border-color .15s ease;
+
+    .viewer-mode + & {
+        margin-left: auto;
+    }
+
+    &:hover:not(:disabled) {
+        background-color: var(--dbolt-3d3a3a);
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: .45;
+    }
+
+    &.copied {
+        border-color: var(--dbolt-739eca);
+    }
+}
+
+.viewer-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+}
+
+.viewer-editor {
+    inset: 0;
+    padding-top: 6px;
+    position: absolute;
+
+    &.viewer-editor-hidden {
+        pointer-events: none;
+        visibility: hidden;
+    }
+}
+
+.viewer-status {
+    align-items: center;
+    color: var(--dbolt-969696);
+    display: flex;
+    font-family: 'Nunito';
+    font-size: .85em;
+    gap: 8px;
+    left: 0;
+    margin: 0;
+    padding: 14px;
+    position: absolute;
+    top: 0;
+
+    &.error {
+        color: var(--dbolt-ff8f8f);
+    }
+
+    .spinner-border {
+        color: var(--dbolt-739eca);
+    }
+}
