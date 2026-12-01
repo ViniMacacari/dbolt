@@ -48,6 +48,7 @@ const ENGINE_OBJECT_GROUPS: Record<string, DatabaseObjectGroup[]> = {
   hana: ['tables', 'views', 'procedures', 'functions', 'triggers', 'sequences', 'synonyms', 'indexes'],
   postgres: ['tables', 'views', 'materializedViews', 'procedures', 'functions', 'triggers', 'sequences', 'types', 'indexes'],
   mysql: ['tables', 'views', 'procedures', 'functions', 'triggers', 'events', 'indexes'],
+  mariadb: ['tables', 'views', 'procedures', 'functions', 'triggers', 'events', 'sequences', 'indexes'],
   sqlserver: ['tables', 'views', 'procedures', 'functions', 'triggers', 'sequences', 'synonyms', 'types', 'indexes'],
   sqlite: ['tables', 'views', 'triggers', 'indexes'],
   oracle: ['tables', 'views', 'materializedViews', 'procedures', 'functions', 'packages', 'triggers', 'sequences', 'synonyms', 'types', 'indexes']
