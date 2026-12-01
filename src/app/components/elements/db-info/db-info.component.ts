@@ -28,6 +28,7 @@ const OBJECT_TYPE_LABEL_KEYS: Record<string, string> = {
   materialized_view: 'dbInfo.materializedView',
   procedure: 'dbInfo.procedure',
   function: 'dbInfo.function',
+  package: 'dbInfo.package',
   trigger: 'dbInfo.trigger',
   sequence: 'dbInfo.sequence',
   synonym: 'dbInfo.synonym',
@@ -102,6 +103,12 @@ export class DbInfoComponent implements AfterViewInit, OnChanges, OnDestroy {
       singularKey: 'dbInfo.function',
       emptyMessageKey: 'dbInfo.noFunctionsFound',
       icon: 'icons/code.png'
+    },
+    packages: {
+      labelKey: 'dbInfo.packages',
+      singularKey: 'dbInfo.package',
+      emptyMessageKey: 'dbInfo.noPackagesFound',
+      icon: 'icons/folder-code.png'
     },
     triggers: {
       labelKey: 'dbInfo.triggers',
