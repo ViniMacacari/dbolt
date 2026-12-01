@@ -9,13 +9,16 @@ import {
   QueryLibraryView
 } from '../../../services/query-library/query-library-navigator.service'
 import { AppLanguageService } from '../../../services/language/app-language.service'
+import { fadeIn, listStagger } from '../../../animations/dbolt-animations'
+import { SmoothHeightDirective } from '../../../directives/smooth-height.directive'
 
 @Component({
   selector: 'app-save-query',
   standalone: true,
-  imports: [CommonModule, FormsModule, ToastComponent],
+  imports: [CommonModule, FormsModule, ToastComponent, SmoothHeightDirective],
   templateUrl: './save-query.component.html',
-  styleUrl: './save-query.component.scss'
+  styleUrl: './save-query.component.scss',
+  animations: [fadeIn, listStagger]
 })
 export class SaveQueryComponent {
   @Output() close = new EventEmitter<void>()
@@ -29,6 +32,7 @@ export class SaveQueryComponent {
   currentFolderPath: string = ''
   newFolderName: string = ''
   creatingFolder: boolean = false
+  viewRevision: number = 0
   view: QueryLibraryView = {
     folders: [],
     queries: [],
@@ -156,6 +160,7 @@ export class SaveQueryComponent {
       database: '',
       queryName: ''
     })
+    this.viewRevision++
   }
 
   t(key: string, params: Record<string, string | number> = {}): string {
