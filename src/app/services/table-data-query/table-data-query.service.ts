@@ -175,6 +175,7 @@ export class TableDataQueryService {
     if (sgbd === 'sqlserver') return `lower(cast(${column} as nvarchar(max)))`
     if (sgbd === 'hana') return `lower(cast(${column} as nvarchar(5000)))`
     if (sgbd === 'oracle') return `lower(to_char(${column}))`
+    if (sgbd === 'firebird') return `lower(cast(${column} as varchar(8191)))`
     if (sgbd === 'postgres' || sgbd === 'postgresql') return `cast(${column} as text)`
 
     return `lower(cast(${column} as varchar(5000)))`
