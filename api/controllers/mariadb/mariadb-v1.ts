@@ -6,7 +6,8 @@ import {
   MariaDbObjects,
   MariaDbQueries,
   MariaDbSchemas,
-  createMariaDbLister
+  createMariaDbLister,
+  createMariaDbModel
 } from '../../services/mariadb/mariadb-services.js';
 
 export default new CMySQLV1({
@@ -16,5 +17,6 @@ export default new CMySQLV1({
   queries: MariaDbQueries,
   objects: MariaDbObjects,
   diagrams: MariaDbDiagrams,
-  detectVersion: (config) => DatabaseVersionService.mariadb(config)
+  detectVersion: (config) => DatabaseVersionService.mariadb(config),
+  disconnect: (connectionKey) => createMariaDbModel().disconnect(connectionKey)
 });
