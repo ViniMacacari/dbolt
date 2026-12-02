@@ -78,6 +78,8 @@ let allowWindowClose = false;
 let closeRequestPending = false;
 let quitAfterClose = false;
 
+app.commandLine.appendSwitch('js-flags', '--expose-gc');
+
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('no-sandbox');
   app.commandLine.appendSwitch('disable-setuid-sandbox');

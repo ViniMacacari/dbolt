@@ -502,8 +502,11 @@ export class TableQueryComponent implements AfterViewInit, OnDestroy {
   }
 
   releaseData(): void {
-    this.agGrid?.api?.setGridOption('datasource', undefined)
-    this.agGrid?.api?.setGridOption('rowData', [])
+    const gridApi = this.agGrid?.api
+    if (gridApi && !gridApi.isDestroyed()) {
+      gridApi.setGridOption('datasource', undefined)
+      gridApi.setGridOption('rowData', [])
+    }
     this._query = []
     this.displayRows = []
     this.gridDataSource = undefined

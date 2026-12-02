@@ -11,6 +11,7 @@ import { ApplicationCloseGuardService } from '../../services/application-close/a
 import { TabGroup, TabGroupsService, TabLayoutDescriptor, TabLayoutItem } from '../../services/tab-groups/tab-groups.service'
 import { KeyboardShortcutService } from '../../services/keyboard-shortcuts/keyboard-shortcut.service'
 import { TabSelectionService } from '../../services/tab-selection/tab-selection.service'
+import { MemoryReleaseService } from '../../services/memory-release/memory-release.service'
 import { popInOut } from '../../animations/dbolt-animations'
 
 @Component({
@@ -68,7 +69,8 @@ export class TabsComponent implements OnInit, OnDestroy {
     private applicationCloseGuard: ApplicationCloseGuardService,
     private tabGroups: TabGroupsService,
     private keyboardShortcuts: KeyboardShortcutService,
-    private tabSelection: TabSelectionService
+    private tabSelection: TabSelectionService,
+    private memoryRelease: MemoryReleaseService
   ) { }
 
   ngOnInit(): void {
@@ -431,6 +433,8 @@ export class TabsComponent implements OnInit, OnDestroy {
       tab.queryState.queryResultOpen = false
       tab.queryState.maxResultLines = 0
     }
+
+    this.memoryRelease.scheduleCollection()
   }
 
   private appendTab(tab: any): number {
