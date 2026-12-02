@@ -5,6 +5,7 @@ import Sortable from 'sortablejs'
 import { InternalApiService } from '../../services/requests/internal-api.service'
 import { ConnectionComponent } from "../../components/modal/connection/connection.component"
 import { ToastComponent } from '../../components/toast/toast.component'
+import { YesNoModalComponent } from '../../components/modal/yes-no-modal/yes-no-modal.component'
 import { LoadingComponent } from '../../components/modal/loading/loading.component'
 import { ConnectionsService } from '../../services/resolve-connections/connections.service'
 import { AppLanguageService } from '../../services/language/app-language.service'
@@ -18,7 +19,8 @@ import { fadeIn, listStagger } from '../../animations/dbolt-animations'
   imports: [
     CommonModule,
     ConnectionComponent,
-    ToastComponent
+    ToastComponent,
+    YesNoModalComponent
   ],
   templateUrl: './open-page.component.html',
   styleUrl: './open-page.component.scss',
@@ -36,6 +38,7 @@ export class OpenPageComponent implements OnDestroy {
   isLanguageModalOpen = false
 
   isDraggingConnection = false
+  pendingDeleteConnection: any = null
 
   @ViewChild('toast') toast!: ToastComponent
 
@@ -216,13 +219,34 @@ export class OpenPageComponent implements OnDestroy {
     }
   }
 
-  async deleteConnection(id: number, event: MouseEvent): Promise<void> {
+  requestDeleteConnection(connection: any, event: MouseEvent): void {
     event.stopPropagation()
-    await this.connectionsService.deleteConnection(id)
-    this.connections = this.connectionsService.getCachedConnections()
-    if (!this.connections.some((connection) => connection.id === this.selectedConnectionId)) {
-      this.selectedConnectionId = this.connections[0]?.id ?? null
+    this.pendingDeleteConnection = connection
+  }
+
+  cancelDeleteConnection(): void {
+    this.pendingDeleteConnection = null
+  }
+
+  async confirmDeleteConnection(): Promise<void> {
+    const connection = this.pendingDeleteConnection
+    this.pendingDeleteConnection = null
+    if (!connection) return
+
+    try {
+      await this.connectionsService.deleteConnection(connection.id)
+      this.connections = this.connectionsService.getCachedConnections()
+      if (!this.connections.some((item) => item.id === this.selectedConnectionId)) {
+        this.selectedConnectionId = this.connections[0]?.id ?? null
+      }
+    } catch (error: any) {
+      console.error(error)
+      this.toast.showToast(error?.error || error?.message || this.t('home.deleteConnectionError'), 'red')
     }
+  }
+
+  get deleteConnectionMessage(): string {
+    return this.t('home.deleteConnectionMessage', { name: this.pendingDeleteConnection?.name || '' })
   }
 
   editConnection(connection: any, event: MouseEvent): void {
@@ -290,7 +314,7 @@ export class OpenPageComponent implements OnDestroy {
     }
   }
 
-  t(key: string): string {
-    return this.language.translate(key)
+  t(key: string, params: Record<string, string | number> = {}): string {
+    return this.language.translate(key, params)
   }
 }
