@@ -152,23 +152,83 @@
 
                 <p class="save-error" *ngIf="saveError" @slideInOut role="alert">{{ saveError }}</p>
             </section>
+
+            <section class="defaults-step" *ngIf="step === 'defaults' && selectedEngine" @fadeIn>
+                <div class="engine-summary">
+                    <span class="engine-logo">
+                        <img [src]="getLogo(selectedEngine.name)" alt="">
+                    </span>
+                    <span class="engine-text">
+                        <strong>{{ connectionName }}</strong>
+                        <small>{{ connectionConfig.host }}<ng-container *ngIf="connectionConfig.port">:{{ connectionConfig.port }}</ng-container></small>
+                    </span>
+                </div>
+
+                <div class="defaults-question">
+                    <app-checkbox [checked]="useDefaultTarget" [label]="defaultTargetQuestion" wrapLabel
+                        (checkedChange)="onDefaultTargetToggled($event)"></app-checkbox>
+                    <small>{{ t('connection.defaults.description') }}</small>
+                </div>
+
+                <div class="default-targets" *ngIf="useDefaultTarget" @slideInOut>
+                    <p class="engine-message" *ngIf="targetsStatus === 'loading'" @fadeIn>{{ t('connection.defaults.loading') }}</p>
+
+                    <div class="targets-error" *ngIf="targetsStatus === 'error'" @fadeIn>
+                        <p class="save-error" role="alert">{{ targetsError }}</p>
+                        <app-button compact (pressed)="ensureTargetsLoaded(true)">{{ t('connection.defaults.retry') }}</app-button>
+                    </div>
+
+                    <div class="field-row" *ngIf="targetsStatus === 'loaded'" @fadeIn>
+                        <div class="field grow" *ngIf="requiresDefaultDatabase">
+                            <span class="field-label">{{ t('connection.defaults.databaseLabel') }}</span>
+                            <app-input-list [list]="databaseOptions" [displayKey]="'name'" [valueKey]="'name'"
+                                [selectedValue]="defaultDatabase" [width]="'100%'"
+                                [placeholder]="t('connection.defaults.databasePlaceholder')"
+                                (itemSelected)="onDefaultDatabaseSelected($event)">
+                            </app-input-list>
+                        </div>
+                        <div class="field grow" *ngIf="requiresDefaultSchema">
+                            <span class="field-label">{{ t('connection.defaults.schemaLabel') }}</span>
+                            <app-input-list [list]="schemaOptions" [displayKey]="'name'" [valueKey]="'name'"
+                                [selectedValue]="defaultSchema" [width]="'100%'" [disabled]="waitingForDatabase"
+                                [placeholder]="waitingForDatabase ? t('connection.defaults.selectDatabaseFirst') : t('connection.defaults.schemaPlaceholder')"
+                                (itemSelected)="onDefaultSchemaSelected($event)">
+                            </app-input-list>
+                            <small class="field-hint" *ngIf="!waitingForDatabase && schemaOptions.length === 0">
+                                {{ t('connection.defaults.noSchemas') }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="save-error" *ngIf="saveError" @slideInOut role="alert">{{ saveError }}</p>
+            </section>
         </div>
     </div>
 
     <div modal-footer class="connection-footer">
-        <ng-container *ngIf="step === 'details'; else engineFooter">
+        <ng-container *ngIf="step === 'details'">
             <app-button variant="accent" [disabled]="!canTest || testStatus === 'testing' || saving"
                 (pressed)="testConnection()">
                 {{ t('connection.testAction') }}
             </app-button>
             <span class="footer-spacer"></span>
             <app-button variant="danger" (pressed)="cancel()">{{ t('connection.cancel') }}</app-button>
-            <app-button [disabled]="!canSave || saving || testStatus === 'testing'" (pressed)="save()">
-                {{ saving ? t('connection.saving') : (isEditing ? t('connection.saveChanges') : t('connection.addConnection')) }}
+            <app-button [disabled]="!canSave || saving || testStatus === 'testing'" (pressed)="submitPrimary()">
+                {{ primaryActionLabel }}
             </app-button>
         </ng-container>
 
-        <ng-template #engineFooter>
+        <ng-container *ngIf="step === 'defaults'">
+            <app-button [disabled]="saving" (pressed)="backToDetails()">{{ t('connection.back') }}</app-button>
+            <span class="footer-spacer"></span>
+            <app-button variant="danger" (pressed)="cancel()">{{ t('connection.cancel') }}</app-button>
+            <app-button [disabled]="!canFinish || saving || targetsStatus === 'loading'" (pressed)="save()">
+                {{ primaryActionLabel }}
+            </app-button>
+        </ng-container>
+
+        <ng-template [ngIf]="step === 'engine'">
             <app-button variant="danger" (pressed)="cancel()">{{ t('connection.cancel') }}</app-button>
         </ng-template>
     </div>
