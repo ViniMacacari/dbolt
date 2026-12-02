@@ -1,6 +1,7 @@
-import { Component, ViewChild } from '@angular/core'
+import { Component, ElementRef, NgZone, OnDestroy, ViewChild } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { Router } from '@angular/router'
+import Sortable from 'sortablejs'
 import { InternalApiService } from '../../services/requests/internal-api.service'
 import { ConnectionComponent } from "../../components/modal/connection/connection.component"
 import { ToastComponent } from '../../components/toast/toast.component'
@@ -23,7 +24,7 @@ import { fadeIn, listStagger } from '../../animations/dbolt-animations'
   styleUrl: './open-page.component.scss',
   animations: [fadeIn, listStagger]
 })
-export class OpenPageComponent {
+export class OpenPageComponent implements OnDestroy {
   isModalOpen = false
   editingConnection: any = null
   connections: any[] = []
@@ -34,14 +35,25 @@ export class OpenPageComponent {
   readonly appLanguageOptions: { value: AppLanguage, label: string }[]
   isLanguageModalOpen = false
 
+  isDraggingConnection = false
+
   @ViewChild('toast') toast!: ToastComponent
+
+  @ViewChild('connectionList')
+  set connectionList(element: ElementRef<HTMLElement> | undefined) {
+    this.setupConnectionSorting(element?.nativeElement ?? null)
+  }
+
+  private sortable: Sortable | null = null
+  private sortableElement: HTMLElement | null = null
 
   constructor(
     private IAPI: InternalApiService,
     private router: Router,
     private connectionsService: ConnectionsService,
     private language: AppLanguageService,
-    readonly databaseLogo: DatabaseLogoService
+    readonly databaseLogo: DatabaseLogoService,
+    private zone: NgZone
   ) {
     this.appLanguage = this.language.getCurrentLanguage()
     this.appLanguageOptions = this.language.languageOptions
@@ -125,8 +137,19 @@ export class OpenPageComponent {
     ].some((value) => String(value || '').toLocaleLowerCase().includes(search)))
   }
 
+  get canReorderConnections(): boolean {
+    return !this.connectionSearch.trim()
+  }
+
   onConnectionSearch(event: Event): void {
     this.connectionSearch = (event.target as HTMLInputElement).value
+    this.sortable?.option('disabled', !this.canReorderConnections)
+  }
+
+  ngOnDestroy(): void {
+    this.sortable?.destroy()
+    this.sortable = null
+    this.sortableElement = null
   }
 
   selectConnection(connection: any): void {
@@ -206,6 +229,65 @@ export class OpenPageComponent {
     event.stopPropagation()
     this.editingConnection = connection
     this.isModalOpen = true
+  }
+
+  private setupConnectionSorting(element: HTMLElement | null): void {
+    if (element === this.sortableElement) return
+
+    this.sortable?.destroy()
+    this.sortable = null
+    this.sortableElement = element
+    if (!element) return
+
+    this.zone.runOutsideAngular(() => {
+      this.sortable = Sortable.create(element, {
+        animation: 170,
+        easing: 'cubic-bezier(.2, .8, .2, 1)',
+        direction: 'vertical',
+        draggable: '.connection-item',
+        disabled: !this.canReorderConnections,
+        ghostClass: 'connection-ghost',
+        chosenClass: 'connection-chosen',
+        dragClass: 'connection-dragging',
+        onStart: () => this.zone.run(() => {
+          this.isDraggingConnection = true
+        }),
+        onEnd: (event) => {
+          this.restoreDomOrder(event)
+          this.zone.run(() => {
+            this.isDraggingConnection = false
+            void this.moveConnection(event.oldDraggableIndex, event.newDraggableIndex)
+          })
+        }
+      })
+    })
+  }
+
+  private restoreDomOrder(event: Sortable.SortableEvent): void {
+    const { item, from, oldIndex, newIndex } = event
+    if (oldIndex === undefined || newIndex === undefined || oldIndex === newIndex) return
+
+    const reference = from.children[oldIndex > newIndex ? oldIndex + 1 : oldIndex] ?? null
+    from.insertBefore(item, reference)
+  }
+
+  private async moveConnection(fromIndex: number | undefined, toIndex: number | undefined): Promise<void> {
+    if (fromIndex === undefined || toIndex === undefined || fromIndex === toIndex) return
+
+    const reordered = [...this.connections]
+    const [moved] = reordered.splice(fromIndex, 1)
+    if (!moved) return
+
+    reordered.splice(toIndex, 0, moved)
+    this.connections = reordered
+
+    try {
+      await this.connectionsService.reorderConnections(reordered.map((connection) => connection.id))
+    } catch (error: any) {
+      console.error(error)
+      this.connections = this.connectionsService.getCachedConnections()
+      this.toast.showToast(error?.message || this.t('home.reorderConnectionsError'), 'red')
+    }
   }
 
   t(key: string): string {
