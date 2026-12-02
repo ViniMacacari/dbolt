@@ -36,7 +36,24 @@ const WINDOW_STATE_CHANGED_CHANNEL = 'dbolt:window-state-changed';
 const WINDOW_CLOSE_REQUESTED_CHANNEL = 'dbolt:window-close-requested';
 const WINDOW_CLOSE_RESPONSE_CHANNEL = 'dbolt:window-close-response';
 const DATABASE_EXPORT_PATH_CHANNEL = 'dbolt:database-export-path';
+const DATABASE_FILE_PATH_CHANNEL = 'dbolt:database-file-path';
 const OPENAI_OAUTH_EXTERNAL_CHANNEL = 'dbolt:openai-oauth-external';
+const DATABASE_FILE_FILTERS: Record<string, { title: string; filters: Array<{ name: string; extensions: string[] }> }> = {
+  sqlite: {
+    title: 'DBolt - SQLite',
+    filters: [
+      { name: 'SQLite', extensions: ['db', 'sqlite', 'sqlite3', 'db3', 's3db', 'sl3'] },
+      { name: '*', extensions: ['*'] }
+    ]
+  },
+  firebird: {
+    title: 'DBolt - Firebird',
+    filters: [
+      { name: 'Firebird', extensions: ['fdb', 'gdb'] },
+      { name: '*', extensions: ['*'] }
+    ]
+  }
+};
 const ORIGINAL_REPOSITORY_URL = 'https://github.com/ViniMacacari/dbolt';
 const OPENAI_OAUTH_CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann';
 const OPENAI_OAUTH_REDIRECT_URI = 'http://localhost:1455/auth/callback';
@@ -198,6 +215,28 @@ ipcMain.handle(DATABASE_EXPORT_PATH_CHANNEL, async (event, suggestedFileName: st
   return {
     canceled: result.canceled,
     filePath: result.filePath || null
+  };
+});
+
+ipcMain.handle(DATABASE_FILE_PATH_CHANNEL, async (event, kind: string, currentPath?: string) => {
+  assertTrustedIpcSender(event);
+
+  const fileType = DATABASE_FILE_FILTERS[String(kind || '')];
+  if (!fileType) {
+    throw new Error('Unsupported database file type.');
+  }
+
+  const requestedPath = typeof currentPath === 'string' ? currentPath.trim() : '';
+  const result = await dialog.showOpenDialog(getEventWindow(event), {
+    title: fileType.title,
+    defaultPath: requestedPath && path.isAbsolute(requestedPath) ? requestedPath : app.getPath('documents'),
+    filters: fileType.filters,
+    properties: ['openFile']
+  });
+
+  return {
+    canceled: result.canceled,
+    filePath: result.filePaths[0] || null
   };
 });
 
