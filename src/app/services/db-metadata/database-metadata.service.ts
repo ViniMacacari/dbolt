@@ -42,7 +42,7 @@ export class DatabaseMetadataService {
   }
 
   async loadObjectDDL(schemaDb: any, objectName: string, objectType: string, tableName: string = ''): Promise<string> {
-    if (objectType === 'procedure' || objectType === 'function') {
+    if (objectType === 'procedure') {
       return this.loadProcedureDDL(schemaDb, objectName)
     }
 
