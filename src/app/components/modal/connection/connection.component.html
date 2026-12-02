@@ -63,7 +63,7 @@
                         {{ t('connection.name') }}
                         <small>{{ connectionName.length }}/{{ nameMaxLength }}</small>
                     </span>
-                    <input type="text" class="field-input" [attr.data-autofocus]="isEditing ? '' : null"
+                    <input type="text" class="input-page" [attr.data-autofocus]="isEditing ? '' : null"
                         [maxlength]="nameMaxLength" [ngModel]="connectionName" (ngModelChange)="onNameChanged($event)"
                         [placeholder]="t('connection.namePlaceholder')">
                 </label>
@@ -72,7 +72,7 @@
                     <div class="field">
                         <span class="field-label">{{ t('connection.fileLabel') }}</span>
                         <div class="input-with-action" *ngIf="canPickFile">
-                            <input type="text" class="field-input" [attr.data-autofocus]="isEditing ? null : ''"
+                            <input type="text" class="input-page" [attr.data-autofocus]="isEditing ? null : ''"
                                 [(ngModel)]="connectionConfig.host" (ngModelChange)="onConfigChanged()"
                                 [placeholder]="t('connection.filePlaceholder')">
                             <app-button variant="accent" (pressed)="pickFile('host')">{{ t('connection.browse') }}</app-button>
@@ -87,27 +87,27 @@
                     <div class="field-row">
                         <label class="field grow">
                             <span class="field-label">{{ t('connection.hostLabel') }}</span>
-                            <input type="text" class="field-input" [attr.data-autofocus]="isEditing ? null : ''"
+                            <input type="text" class="input-page" [attr.data-autofocus]="isEditing ? null : ''"
                                 [(ngModel)]="connectionConfig.host" (ngModelChange)="onConfigChanged()"
                                 [placeholder]="t('connection.hostExample')">
                         </label>
                         <label class="field port">
                             <span class="field-label">{{ t('connection.portLabel') }}</span>
-                            <input type="number" class="field-input" [(ngModel)]="connectionConfig.port"
+                            <input type="number" class="input-page" [(ngModel)]="connectionConfig.port"
                                 (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.portPlaceholder')">
                         </label>
                     </div>
 
                     <label class="field" *ngIf="profile.requiresServiceName">
                         <span class="field-label">{{ t('connection.serviceNameLabel') }}</span>
-                        <input type="text" class="field-input" [(ngModel)]="connectionConfig.serviceName"
+                        <input type="text" class="input-page" [(ngModel)]="connectionConfig.serviceName"
                             (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.serviceNamePlaceholder')">
                     </label>
 
                     <div class="field" *ngIf="profile.requiresDatabasePath">
                         <span class="field-label">{{ t('connection.databasePathLabel') }}</span>
                         <div class="input-with-action">
-                            <input type="text" class="field-input" [(ngModel)]="connectionConfig.databasePath"
+                            <input type="text" class="input-page" [(ngModel)]="connectionConfig.databasePath"
                                 (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.databasePathPlaceholder')">
                             <app-button *ngIf="canPickFile" variant="accent" (pressed)="pickFile('databasePath')">
                                 {{ t('connection.browse') }}
@@ -119,13 +119,13 @@
                     <div class="field-row">
                         <label class="field grow">
                             <span class="field-label">{{ t('connection.userLabel') }}</span>
-                            <input type="text" class="field-input" autocomplete="off" [(ngModel)]="connectionConfig.user"
+                            <input type="text" class="input-page" autocomplete="off" [(ngModel)]="connectionConfig.user"
                                 (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.userPlaceholder')">
                         </label>
                         <div class="field grow">
                             <span class="field-label">{{ t('connection.passwordLabel') }}</span>
                             <div class="input-with-action">
-                                <input [type]="showPassword ? 'text' : 'password'" class="field-input"
+                                <input [type]="showPassword ? 'text' : 'password'" class="input-page"
                                     autocomplete="new-password" [(ngModel)]="connectionConfig.password"
                                     (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.passwordPlaceholder')"
                                     [attr.aria-label]="t('connection.passwordLabel')">
