@@ -161,6 +161,20 @@ describe('DatabaseMetadataService', () => {
     expect(ensureCalls.length).toBe(1);
   });
 
+  it('loads function DDL through the object route instead of the procedure route', async () => {
+    responses.set('/api/Postgres/v9/object-ddl/calc_total?connectionKey=tab-1', {
+      success: true,
+      ddl: 'CREATE FUNCTION calc_total()'
+    });
+
+    const ddl = await service.loadObjectDDL(context, 'calc_total', 'function');
+
+    expect(ddl).toBe('CREATE FUNCTION calc_total()');
+    expect(requestedUrls).toEqual([
+      '/api/Postgres/v9/object-ddl/calc_total?connectionKey=tab-1'
+    ]);
+  });
+
   it('loads a quick column summary without requesting rows, keys, indexes, or DDL', async () => {
     responses.set('/api/Postgres/v9/table-columns/users?connectionKey=tab-1', {
       success: true,
