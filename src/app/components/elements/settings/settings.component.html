@@ -171,15 +171,7 @@
         </div>
 
         <div class="settings-stack ai-settings-stack" *ngIf="activeTab === 'ai'" @fadeIn>
-            <div class="ai-settings-command-bar">
-                <div class="ai-settings-command-copy">
-                    <strong>{{ t('settings.ai.saveBar.title') }}</strong>
-                    <span *ngIf="aiSettingsSaving && !aiSettingsError" @fadeIn>{{ t('settings.ai.saving') }}</span>
-                    <span *ngIf="!aiSettingsSaving && !aiSettingsMessage && !aiSettingsError" @fadeIn>{{ t('settings.ai.saveBar.description') }}</span>
-                    <small class="settings-error" *ngIf="aiSettingsError" @fadeIn>{{ aiSettingsError }}</small>
-                    <small class="ai-settings-success" *ngIf="aiSettingsMessage" @fadeIn>{{ aiSettingsMessage }}</small>
-                </div>
-            </div>
+            <p class="ai-settings-error" *ngIf="aiSettingsError" @slideInOut role="alert">{{ aiSettingsError }}</p>
 
             <div class="settings-card ai-settings-card">
                 <div class="ai-settings-header">
