@@ -70,7 +70,7 @@
                     </button>
                     <button type="button" [title]="t('home.deleteConnection')"
                         [attr.aria-label]="t('home.deleteConnection')"
-                        (click)="deleteConnection(selectedConnection.id, $event)">
+                        (click)="requestDeleteConnection(selectedConnection, $event)">
                         <img src="icons/delete.png" alt="" height="14" width="14">
                     </button>
                 </div>
@@ -147,4 +147,8 @@
 </div>
 
 <app-connection *ngIf="isModalOpen" [connection]="editingConnection" (close)="closeModal()"></app-connection>
+
+<app-yes-no-modal *ngIf="pendingDeleteConnection" [title]="t('home.deleteConnection')" [message]="deleteConnectionMessage"
+    [cancelLabel]="t('home.deleteConnectionCancel')" [continueLabel]="t('home.deleteConnectionConfirm')"
+    (closeAction)="cancelDeleteConnection()" (continueAction)="confirmDeleteConnection()"></app-yes-no-modal>
 <app-toast #toast></app-toast>
