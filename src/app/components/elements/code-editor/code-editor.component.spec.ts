@@ -243,4 +243,27 @@ describe('CodeEditorComponent', () => {
     expect(component.isLoadingQuery).toBeFalse();
     expect(component.queryError).toBe(component.t('editor.queryCanceled'));
   });
+
+  it('drops the rows of a query that was still loading when its result was closed', async () => {
+    let resolveQuery: (rows: unknown[]) => void = () => undefined;
+    let receivedSignal: AbortSignal | undefined;
+    const runQuery = (component as any).runQuery;
+    spyOn(runQuery, 'runSQL').and.callFake((_sql: string, _lines: number, _context: unknown, signal: AbortSignal) => {
+      receivedSignal = signal;
+      return new Promise((resolve) => { resolveQuery = resolve; });
+    });
+    component.tabInfo = { queryState: {} };
+
+    const running = component.runSql('SELECT 1');
+    component.closeQueryResult();
+    resolveQuery([{ id: 1 }, { id: 2 }]);
+    await running;
+
+    expect(receivedSignal?.aborted).toBeTrue();
+    expect(component.queryReponse).toEqual([]);
+    expect(component.queryResultOpen).toBeFalse();
+    expect(component.isLoadingQuery).toBeFalse();
+    expect(component.queryError).toBe('');
+    expect(component.tabInfo.queryState.queryResponse).toEqual([]);
+  });
 });
