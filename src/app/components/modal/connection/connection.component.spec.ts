@@ -85,7 +85,7 @@ describe('ConnectionComponent', () => {
 
     component.connectionConfig.host = 'reports.example.com';
     component.onConfigChanged();
-    expect(component.connectionName).toBe('reports.exampl');
+    expect(component.connectionName).toBe('reports.example.com');
 
     component.onNameChanged('Reports');
     component.connectionConfig.host = 'other-host';
