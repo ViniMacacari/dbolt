@@ -1,14 +1,15 @@
 import { CommonModule } from '@angular/common'
 import { Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation } from '@angular/core'
 import { AgGridAngular } from 'ag-grid-angular'
-import { AllCommunityModule, ColDef, GridApi, GridReadyEvent, ModuleRegistry } from 'ag-grid-community'
+import { ColDef, GridApi, GridReadyEvent } from 'ag-grid-community'
+import { registerGridModules } from '../../../utils/ag-grid-modules'
 
 import { DatabaseMetadataService } from '../../../services/db-metadata/database-metadata.service'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import { ButtonComponent } from '../button/button.component'
 import { fadeIn, fadeInOut } from '../../../animations/dbolt-animations'
 
-ModuleRegistry.registerModules([AllCommunityModule])
+registerGridModules()
 
 export interface SqlObjectSummaryRequest {
   name: string
