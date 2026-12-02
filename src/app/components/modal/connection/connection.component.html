@@ -43,19 +43,18 @@
                         <strong>{{ selectedEngine.label }}</strong>
                         <small>{{ t(selectedEngine.profile.descriptionKey) }}</small>
                     </span>
-                    <button type="button" class="link-button" *ngIf="!isEditing" (click)="changeEngine()">
+                    <app-button *ngIf="!isEditing" compact (pressed)="changeEngine()">
                         {{ t('connection.changeEngine') }}
-                    </button>
+                    </app-button>
                 </div>
 
                 <div class="field" *ngIf="versionOptions.length > 1">
                     <span class="field-label">{{ t('connection.driverVersion') }}</span>
-                    <div class="segmented" role="radiogroup" [attr.aria-label]="t('connection.driverVersion')">
-                        <button type="button" *ngFor="let version of versionOptions" role="radio"
-                            [class.active]="sgbdVersion === version" [attr.aria-checked]="sgbdVersion === version"
-                            (click)="selectVersion(version)">
+                    <div class="version-options">
+                        <app-button *ngFor="let version of versionOptions" compact
+                            [variant]="sgbdVersion === version ? 'accent' : 'primary'" (pressed)="selectVersion(version)">
                             {{ getVersionLabel(version) }}
-                        </button>
+                        </app-button>
                     </div>
                 </div>
 
@@ -125,14 +124,14 @@
                         </label>
                         <div class="field grow">
                             <span class="field-label">{{ t('connection.passwordLabel') }}</span>
-                            <div class="password-input">
+                            <div class="input-with-action">
                                 <input [type]="showPassword ? 'text' : 'password'" class="field-input"
                                     autocomplete="new-password" [(ngModel)]="connectionConfig.password"
                                     (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.passwordPlaceholder')"
                                     [attr.aria-label]="t('connection.passwordLabel')">
-                                <button type="button" class="password-toggle" (click)="togglePassword()">
+                                <app-button compact (pressed)="togglePassword()">
                                     {{ showPassword ? t('connection.hidePassword') : t('connection.showPassword') }}
-                                </button>
+                                </app-button>
                             </div>
                         </div>
                     </div>
