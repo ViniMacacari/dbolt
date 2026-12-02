@@ -68,6 +68,10 @@ declare global {
         canceled: boolean;
         filePath: string | null;
       }>;
+      chooseDatabaseFile?(kind: 'sqlite' | 'firebird', currentPath?: string): Promise<{
+        canceled: boolean;
+        filePath: string | null;
+      }>;
     };
     dboltOpenAiOAuth?: {
       openAuthorizationUrl(authorizationUrl: string): Promise<void>;
