@@ -22,7 +22,9 @@ describe('ConnectionComponent', () => {
 
   beforeEach(async () => {
     api = jasmine.createSpyObj<InternalApiService>('InternalApiService', ['get', 'post']);
-    api.get.and.resolveTo(availableDatabases as any);
+    api.get.and.callFake(async (url: string) => (url.includes('list-databases-and-schemas')
+      ? { success: true, data: [{ database: 'sales', schemas: ['audit', 'public'] }] }
+      : availableDatabases) as any);
     api.post.and.resolveTo({ success: true } as any);
 
     connections = jasmine.createSpyObj<ConnectionsService>('ConnectionsService', ['createConnection', 'updateConnection']);
@@ -141,6 +143,72 @@ describe('ConnectionComponent', () => {
     component.onConfigChanged();
 
     expect(component.testStatus).toBe('idle');
+  });
+
+  it('asks for a default database and schema before adding a server connection', async () => {
+    selectEngine('Postgres');
+    component.connectionConfig.host = 'localhost';
+    component.connectionConfig.user = 'app';
+    component.connectionConfig.password = 'secret';
+    component.onConfigChanged();
+
+    await component.submitPrimary();
+    expect(component.step).toBe('defaults');
+    expect(component.canFinish).toBeTrue();
+
+    await component.onDefaultTargetToggled(true);
+    expect(component.targetsStatus).toBe('loaded');
+    expect(component.defaultDatabase).toBe('sales');
+    expect(component.defaultSchema).toBe('public');
+
+    await component.save();
+
+    expect(connections.createConnection).toHaveBeenCalledWith(jasmine.objectContaining({
+      defaultDatabase: 'sales',
+      defaultSchema: 'public'
+    }));
+    expect(api.post).toHaveBeenCalledWith(jasmine.stringMatching('/disconnect'), jasmine.anything());
+  });
+
+  it('saves local file connections without the default target step', async () => {
+    selectEngine('SQLite');
+    component.onFileSelected('host', 'C:/data/inventory.sqlite');
+
+    await component.submitPrimary();
+
+    expect(component.step).toBe('details');
+    expect(connections.createConnection).toHaveBeenCalled();
+  });
+
+  it('clears the saved default target when the user turns it off', async () => {
+    fixture = TestBed.createComponent(ConnectionComponent);
+    component = fixture.componentInstance;
+    component.connection = {
+      id: 7,
+      name: 'Sales',
+      database: 'Postgres',
+      version: 'v9',
+      host: 'localhost',
+      port: 5432,
+      user: 'app',
+      password: 'secret',
+      defaultDatabase: 'sales',
+      defaultSchema: 'public'
+    };
+    connections.updateConnection.and.resolveTo({} as any);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.useDefaultTarget).toBeTrue();
+
+    await component.submitPrimary();
+    await component.onDefaultTargetToggled(false);
+    await component.save();
+
+    expect(connections.updateConnection).toHaveBeenCalledWith(7, jasmine.objectContaining({
+      defaultDatabase: undefined,
+      defaultSchema: undefined
+    }));
   });
 
   it('shows the test error inline instead of saving', async () => {
