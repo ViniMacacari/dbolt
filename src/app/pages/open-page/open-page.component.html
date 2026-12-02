@@ -2,12 +2,6 @@
     <section class="home-shell">
         <header class="home-header">
             <div class="title-block">
-                <div class="home-kicker">
-                    <span class="home-kicker-icon">
-                        <img src="icons/database.png" alt="" height="15" width="15">
-                    </span>
-                    <span>{{ t('home.kicker') }}</span>
-                </div>
                 <h1>{{ t('home.chooseDatabase') }}</h1>
                 <p>{{ t('home.title') }} <span *ngIf="appVersion" @fadeIn>v{{ appVersion }}</span></p>
             </div>
@@ -41,7 +35,9 @@
                         [attr.aria-label]="t('home.searchConnections')" (input)="onConnectionSearch($event)">
                 </label>
 
-                <div class="connection-list" *ngIf="filteredConnections.length" [@listStagger]="filteredConnections.length">
+                <div class="connection-list" #connectionList *ngIf="filteredConnections.length"
+                    [@listStagger]="filteredConnections.length" [class.sortable]="canReorderConnections"
+                    [class.dragging]="isDraggingConnection">
                     <button type="button" class="connection-item"
                         *ngFor="let connection of filteredConnections; trackBy: trackConnectionById"
                         [class.active]="selectedConnection?.id === connection.id"

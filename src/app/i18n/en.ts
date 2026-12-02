@@ -132,7 +132,6 @@ export const enTranslations: TranslationCatalog = {
 
   'home.title': 'DBolt Database Manager',
   'home.chooseDatabase': 'Choose your database',
-  'home.kicker': 'Connections',
   'home.connectionsAvailable': 'Select an environment',
   'home.searchConnections': 'Search connections...',
   'home.noMatchingConnections': 'No connections found',
@@ -165,6 +164,7 @@ export const enTranslations: TranslationCatalog = {
   'home.newConnectionDescription': 'Configure a new database',
   'home.loadingConnections': 'Loading saved connections...',
   'home.loadConnectionsError': 'Error loading saved connections',
+  'home.reorderConnectionsError': 'Could not save the new connection order',
   'home.connectionFailed': 'Connection failed',
   'home.applyDefaultTargetError': 'Could not apply default database/schema',
   'home.languageButton': 'Change language',
