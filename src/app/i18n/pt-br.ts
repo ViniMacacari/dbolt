@@ -132,7 +132,6 @@ export const ptBrTranslations: TranslationCatalog = {
 
   'home.title': 'DBolt Database Manager',
   'home.chooseDatabase': 'Escolha seu banco de dados',
-  'home.kicker': 'Conexões',
   'home.connectionsAvailable': 'Selecione um ambiente',
   'home.searchConnections': 'Buscar conexões...',
   'home.noMatchingConnections': 'Nenhuma conexão encontrada',
@@ -165,6 +164,7 @@ export const ptBrTranslations: TranslationCatalog = {
   'home.newConnectionDescription': 'Configure um novo banco de dados',
   'home.loadingConnections': 'Carregando conexões salvas...',
   'home.loadConnectionsError': 'Erro ao carregar conexões salvas',
+  'home.reorderConnectionsError': 'Não foi possível salvar a nova ordem das conexões',
   'home.connectionFailed': 'Falha na conexão',
   'home.applyDefaultTargetError': 'Não foi possível aplicar o banco/schema padrão',
   'home.languageButton': 'Alterar idioma',
