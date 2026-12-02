@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 
+import SQLiteV3 from '../../models/sqlite/v3.js';
+
 import SSQLiteV3 from '../../services/connections/sqlite/v3.js';
 import LSQLiteV3 from '../../services/lists/sqlite/v3.js';
 import SSSQLiteV3 from '../../services/schemas/sqlite/v3.js';
@@ -213,6 +215,24 @@ class CSQLiteV3 {
   async objectDiagram(req: Request<TableNameParams>, res: Response): Promise<void> {
     try {
       sendServiceResult(res, await DiagramSQLiteV3.objectDiagram(req.params.tableName, getConnectionKey(req)));
+    } catch (error: unknown) {
+      sendInternalError(res, error);
+    }
+  }
+
+  async disconnect(
+    req: Request<Record<string, never>, unknown, ConnectionContextPayload>,
+    res: Response
+  ): Promise<void> {
+    const connectionKey = req.body?.connectionKey;
+    if (!connectionKey || connectionKey === 'default') {
+      sendBadRequest(res, 'A dedicated connection key is required');
+      return;
+    }
+
+    try {
+      await new SQLiteV3().disconnect(connectionKey);
+      sendServiceResult(res, { success: true, message: 'Disconnected' });
     } catch (error: unknown) {
       sendInternalError(res, error);
     }
