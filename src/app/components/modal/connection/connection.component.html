@@ -124,13 +124,16 @@
                         </label>
                         <div class="field grow">
                             <span class="field-label">{{ t('connection.passwordLabel') }}</span>
-                            <div class="input-with-action">
+                            <div class="password-input">
                                 <input [type]="showPassword ? 'text' : 'password'" class="input-page"
                                     autocomplete="new-password" [(ngModel)]="connectionConfig.password"
                                     (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.passwordPlaceholder')"
                                     [attr.aria-label]="t('connection.passwordLabel')">
-                                <app-button compact (pressed)="togglePassword()">
-                                    {{ showPassword ? t('connection.hidePassword') : t('connection.showPassword') }}
+                                <app-button class="password-toggle" iconOnly
+                                    [title]="showPassword ? t('connection.hidePassword') : t('connection.showPassword')"
+                                    [ariaLabel]="showPassword ? t('connection.hidePassword') : t('connection.showPassword')"
+                                    (pressed)="togglePassword()">
+                                    <img [src]="showPassword ? 'icons/eye-off.png' : 'icons/eye.png'" height="16px" width="16px" alt="">
                                 </app-button>
                             </div>
                         </div>
