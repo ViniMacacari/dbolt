@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 
+import SQLServerV1 from '../../models/sqlserver/v2008.js';
+
 import SSQLServerV1 from '../../services/connections/sqlserver/v2008.js';
 import LSSQLServer1 from '../../services/lists/sqlserver/v2008.js';
 import SSSQLServerV1 from '../../services/schemas/sqlserver/v2008.js';
@@ -241,6 +243,24 @@ class CSQLServerV1 {
   async objectDiagram(req: Request<TableNameParams>, res: Response): Promise<void> {
     try {
       sendServiceResult(res, await DiagramSQLServerV1.objectDiagram(req.params.tableName, getConnectionKey(req)));
+    } catch (error: unknown) {
+      sendInternalError(res, error);
+    }
+  }
+
+  async disconnect(
+    req: Request<Record<string, never>, unknown, ConnectionContextPayload>,
+    res: Response
+  ): Promise<void> {
+    const connectionKey = req.body?.connectionKey;
+    if (!connectionKey || connectionKey === 'default') {
+      sendBadRequest(res, 'A dedicated connection key is required');
+      return;
+    }
+
+    try {
+      await new SQLServerV1().disconnect(connectionKey);
+      sendServiceResult(res, { success: true, message: 'Disconnected' });
     } catch (error: unknown) {
       sendInternalError(res, error);
     }
