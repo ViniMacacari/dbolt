@@ -15,7 +15,8 @@ import {
 } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { AgGridAngular } from 'ag-grid-angular'
-import { ColDef, ModuleRegistry, AllCommunityModule, IDatasource } from 'ag-grid-community'
+import { ColDef, IDatasource } from 'ag-grid-community'
+import { registerGridModules } from '../../../utils/ag-grid-modules'
 import { buildTypedColumnDefs } from '../../../utils/grid-column-formatting'
 import { InternalApiService } from '../../../services/requests/internal-api.service'
 import { ConnectionContextService } from '../../../services/connection-context/connection-context.service'
@@ -31,7 +32,7 @@ import { AppLanguageService } from '../../../services/language/app-language.serv
 import { ExportQueryComponent } from '../../modal/export-query/export-query.component'
 import { fadeIn, fadeInOut, popInOut } from '../../../animations/dbolt-animations'
 
-ModuleRegistry.registerModules([AllCommunityModule])
+registerGridModules()
 
 type EditableColumnKind = 'string' | 'integer' | 'decimal' | 'boolean' | 'date'
 

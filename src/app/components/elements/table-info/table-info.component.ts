@@ -1,7 +1,8 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, ViewEncapsulation } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { AgGridAngular } from 'ag-grid-angular'
-import { AllCommunityModule, ColDef, GridApi, GridReadyEvent, ModuleRegistry } from 'ag-grid-community'
+import { ColDef, GridApi, GridReadyEvent } from 'ag-grid-community'
+import { registerGridModules } from '../../../utils/ag-grid-modules'
 import { ToastComponent } from '../../toast/toast.component'
 import { RunQueryService } from '../../../services/db-query/run-query.service'
 import { TableDataQueryService } from '../../../services/table-data-query/table-data-query.service'
@@ -11,7 +12,7 @@ import { DatabaseMetadataService } from '../../../services/db-metadata/database-
 import { SqlCodeViewerComponent } from '../sql-code-viewer/sql-code-viewer.component'
 import { fadeIn } from '../../../animations/dbolt-animations'
 
-ModuleRegistry.registerModules([AllCommunityModule])
+registerGridModules()
 
 type TableInfoView = 'data' | 'columns' | 'keys' | 'indexes' | 'ddl'
 type MetadataRow = Record<string, any>

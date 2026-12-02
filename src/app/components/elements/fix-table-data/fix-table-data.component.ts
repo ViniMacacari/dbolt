@@ -15,13 +15,14 @@ import {
 } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { AgGridAngular } from 'ag-grid-angular'
-import { ColDef, ModuleRegistry, AllCommunityModule, GridApi, GridReadyEvent } from 'ag-grid-community'
+import { ColDef, GridApi, GridReadyEvent } from 'ag-grid-community'
+import { registerGridModules } from '../../../utils/ag-grid-modules'
 import { InternalApiService } from '../../../services/requests/internal-api.service'
 import { RunQueryService } from '../../../services/db-query/run-query.service'
 import { LoadingComponent } from "../../modal/loading/loading.component"
 import { buildTypedColumnDefs } from '../../../utils/grid-column-formatting'
 
-ModuleRegistry.registerModules([AllCommunityModule])
+registerGridModules()
 
 @Component({
   selector: 'app-fix-table-data',

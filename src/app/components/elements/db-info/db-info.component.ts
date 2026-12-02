@@ -1,7 +1,8 @@
 import { AfterViewInit, Component, ElementRef, HostListener, Input, Output, EventEmitter, ViewChild, OnChanges, OnDestroy, SimpleChanges, ViewEncapsulation } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { AgGridAngular } from 'ag-grid-angular'
-import { AllCommunityModule, ColDef, GridApi, GridReadyEvent, ModuleRegistry, RowClickedEvent } from 'ag-grid-community'
+import { ColDef, GridApi, GridReadyEvent, RowClickedEvent } from 'ag-grid-community'
+import { registerGridModules } from '../../../utils/ag-grid-modules'
 import { ToastComponent } from '../../toast/toast.component'
 import { AppLanguageService } from '../../../services/language/app-language.service'
 import {
@@ -11,7 +12,7 @@ import {
 } from '../../../utils/database-object-groups'
 import { fadeIn, fadeInOut } from '../../../animations/dbolt-animations'
 
-ModuleRegistry.registerModules([AllCommunityModule])
+registerGridModules()
 
 type ObjectGroup = DatabaseObjectGroup
 type ObjectRow = Record<string, any>
