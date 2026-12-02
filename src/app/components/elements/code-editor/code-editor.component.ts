@@ -19,6 +19,7 @@ import { AppLanguageService } from '../../../services/language/app-language.serv
 import { AppPlatformService } from '../../../services/platform/app-platform.service'
 import { AppThemeService } from '../../../services/theme/app-theme.service'
 import { QueryVersionDiffService, QueryChangeHunk } from '../../../services/query-version-diff/query-version-diff.service'
+import { MemoryReleaseService } from '../../../services/memory-release/memory-release.service'
 import { SaveVersionMessageComponent } from '../../modal/save-version-message/save-version-message.component'
 import { QueryHistoryComponent } from '../../modal/query-history/query-history.component'
 import { QueryDataflowDebuggerComponent } from '../../query-dataflow-debugger/query-dataflow-debugger.component'
@@ -154,6 +155,8 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
   queryResultOpen: boolean = false
   isLoadingQuery: boolean = false
   private runningQueryAbort: AbortController | null = null
+  private loadMoreAbort: AbortController | null = null
+  private queryResultGeneration = 0
   queryError: string = ''
   queryLines: number = 50
   queryFetchSize: number = 50
@@ -187,7 +190,8 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
     private platform: AppPlatformService,
     private appTheme: AppThemeService,
     private sqlMonacoTheme: SqlMonacoThemeService,
-    private queryVersionDiff: QueryVersionDiffService
+    private queryVersionDiff: QueryVersionDiffService,
+    private memoryRelease: MemoryReleaseService
   ) {
     this.settingsSubscription = this.appSettings.settingsChanges$.subscribe((settings) => {
       this.applySqlHighlightTheme(settings.sqlHighlightColors)
@@ -1536,6 +1540,7 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
 
     const abortController = new AbortController()
     this.runningQueryAbort = abortController
+    const generation = this.queryResultGeneration
 
     try {
       this.queryFetchSize = this.normalizeQueryLimit(this.queryFetchSize)
@@ -1545,6 +1550,8 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
 
       const queryStart = performance.now()
       const result: any = await this.runQuery.runSQL(sql, this.queryLines, this.tabInfo?.dbInfo, abortController.signal)
+      if (generation !== this.queryResultGeneration) return
+
       this.queryExecutionTimeMs = performance.now() - queryStart
       this.queryReponse = result
       this.queryColumns = this.runQuery.getQueryColumns()
@@ -1553,6 +1560,7 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
       this.persistQueryState()
       this.layoutEditor()
     } catch (error: any) {
+      if (generation !== this.queryResultGeneration) return
       if (!abortController.signal.aborted) console.error(error)
 
       this.queryError = abortController.signal.aborted
@@ -1567,9 +1575,11 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
     } finally {
       if (this.runningQueryAbort === abortController) this.runningQueryAbort = null
 
-      this.isLoadingQuery = false
-      this.startResultContentAnimation()
-      this.persistQueryState()
+      if (generation === this.queryResultGeneration) {
+        this.isLoadingQuery = false
+        this.startResultContentAnimation()
+        this.persistQueryState()
+      }
     }
   }
 
@@ -1589,20 +1599,29 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
     this.isLoadingMore = true
     this.queryError = ''
 
+    const abortController = new AbortController()
+    this.loadMoreAbort = abortController
+    const generation = this.queryResultGeneration
+
     try {
       this.queryLines += this.queryFetchSize
       const queryStart = performance.now()
-      const result: any = await this.runQuery.runSQL(this.cacheSql, this.queryLines, this.tabInfo?.dbInfo)
+      const result: any = await this.runQuery.runSQL(this.cacheSql, this.queryLines, this.tabInfo?.dbInfo, abortController.signal)
+      if (generation !== this.queryResultGeneration) return
+
       this.queryExecutionTimeMs = performance.now() - queryStart
       this.queryReponse = result
       this.queryColumns = this.runQuery.getQueryColumns()
       this.persistQueryState()
     } catch (error: any) {
+      if (generation !== this.queryResultGeneration) return
+
       console.error(error)
       this.queryError = this.getQueryErrorMessage(error)
       this.persistQueryState()
     } finally {
-      this.isLoadingMore = false
+      if (this.loadMoreAbort === abortController) this.loadMoreAbort = null
+      if (generation === this.queryResultGeneration) this.isLoadingMore = false
     }
   }
 
@@ -1679,6 +1698,11 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
   }
 
   private releaseQueryMemory(): void {
+    this.queryResultGeneration++
+    this.runningQueryAbort?.abort()
+    this.runningQueryAbort = null
+    this.loadMoreAbort?.abort()
+    this.loadMoreAbort = null
     this.clearResultAnimations()
     this.tableQuery?.releaseData()
     this.queryReponse = []
@@ -1700,6 +1724,8 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
       this.tabInfo.queryState.maxResultLines = 0
       this.tabInfo.queryState.queryExecutionTimeMs = null
     }
+
+    this.memoryRelease.scheduleCollection()
   }
 
   onQueryResultHeightChange(height: number): void {
