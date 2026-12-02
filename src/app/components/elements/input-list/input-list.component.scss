@@ -44,6 +44,7 @@
     left: 0;
     right: 0;
     max-height: 200px;
+    overflow-x: hidden;
     overflow-y: auto;
     border: 1px solid var(--dbolt-353535);
     background-color: var(--dbolt-1b1b1b);
@@ -66,7 +67,10 @@
     padding: 12px;
     color: var(--dbolt-e8eaed);
     cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
     transition: background-color 0.2s;
+    white-space: nowrap;
 
     &:hover {
         background-color: var(--dbolt-141414);

@@ -52,6 +52,14 @@
         }
     }
 
+    &.active {
+        background-color: var(--dbolt-3d3a3a);
+
+        &:hover:not(:disabled) {
+            background-color: var(--dbolt-3d3a3a);
+        }
+    }
+
     &.full-width {
         width: 100%;
     }

@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 
+import PgV1 from '../../models/postgres/v9.js';
+
 import SPgV1 from '../../services/connections/postgres/v9.js';
 import LSPg1 from '../../services/lists/postgres/v9.js';
 import SSPgV1 from '../../services/schemas/postgres/v9.js';
@@ -235,6 +237,24 @@ class CPostgresV1 {
   async objectDiagram(req: Request<TableNameParams>, res: Response): Promise<void> {
     try {
       sendServiceResult(res, await DiagramPostgresV1.objectDiagram(req.params.tableName, getConnectionKey(req)));
+    } catch (error: unknown) {
+      sendInternalError(res, error);
+    }
+  }
+
+  async disconnect(
+    req: Request<Record<string, never>, unknown, ConnectionContextPayload>,
+    res: Response
+  ): Promise<void> {
+    const connectionKey = req.body?.connectionKey;
+    if (!connectionKey || connectionKey === 'default') {
+      sendBadRequest(res, 'A dedicated connection key is required');
+      return;
+    }
+
+    try {
+      await new PgV1().disconnect(connectionKey);
+      sendServiceResult(res, { success: true, message: 'Disconnected' });
     } catch (error: unknown) {
       sendInternalError(res, error);
     }

@@ -10,6 +10,9 @@ router.post('/global-version/test-connection', (req, res) => {
 router.post('/global-version/connect', (req, res) => {
   void CHanaV1.connection(req, res);
 });
+router.post('/global-version/disconnect', (req, res) => {
+  void CHanaV1.disconnect(req, res);
+});
 router.post('/global-version/database-version', (req, res) => {
   void CHanaV1.databaseVersion(req, res);
 });

@@ -10,6 +10,9 @@ router.post('/test-connection', (req, res) => {
 router.post('/connect', (req, res) => {
   void CMariaDBV1.connection(req, res);
 });
+router.post('/disconnect', (req, res) => {
+  void CMariaDBV1.disconnect(req, res);
+});
 router.post('/database-version', (req, res) => {
   void CMariaDBV1.databaseVersion(req, res);
 });

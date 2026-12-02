@@ -30,6 +30,7 @@ export interface MySqlFamilyServices {
   objects: typeof ListObjectsMySQLV1;
   diagrams: typeof DiagramMySQLV1;
   detectVersion: typeof DatabaseVersionService.mysql;
+  disconnect: (connectionKey: string) => Promise<void>;
 }
 
 const MYSQL_SERVICES: MySqlFamilyServices = {
@@ -39,7 +40,8 @@ const MYSQL_SERVICES: MySqlFamilyServices = {
   queries: SQueryMySQLV1,
   objects: ListObjectsMySQLV1,
   diagrams: DiagramMySQLV1,
-  detectVersion: (config) => DatabaseVersionService.mysql(config)
+  detectVersion: (config) => DatabaseVersionService.mysql(config),
+  disconnect: (connectionKey) => new MySQLV1().disconnect(connectionKey)
 };
 
 export class CMySQLV1 {
@@ -250,6 +252,24 @@ export class CMySQLV1 {
   async objectDiagram(req: Request<TableNameParams>, res: Response): Promise<void> {
     try {
       sendServiceResult(res, await this.services.diagrams.objectDiagram(req.params.tableName, getConnectionKey(req)));
+    } catch (error: unknown) {
+      sendInternalError(res, error);
+    }
+  }
+
+  async disconnect(
+    req: Request<Record<string, never>, unknown, ConnectionContextPayload>,
+    res: Response
+  ): Promise<void> {
+    const connectionKey = req.body?.connectionKey;
+    if (!connectionKey || connectionKey === 'default') {
+      sendBadRequest(res, 'A dedicated connection key is required');
+      return;
+    }
+
+    try {
+      await this.services.disconnect(connectionKey);
+      sendServiceResult(res, { success: true, message: 'Disconnected' });
     } catch (error: unknown) {
       sendInternalError(res, error);
     }

@@ -1,73 +1,235 @@
-<div class="modal-overlay">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h5 class="title text-center w-100">
-                {{ isEditing ? t('connection.title.edit') : t('connection.title.create') }}
-            </h5>
-        </div>
-        <div class="modal-body">
-            <h2 class="subtitle">{{ t('connection.name') }}</h2>
-            <input [(ngModel)]="connectionName" type="text" maxlength="14" class="input-page"
-                [placeholder]="t('connection.namePlaceholder')" (ngModelChange)="validateConnectionName($event)" />
+<app-modal size="lg" [kicker]="modalKicker" [title]="modalTitle" [subtitle]="modalSubtitle" (closed)="close.emit()">
+    <div class="connection-flow" appSmoothHeight>
+        <div class="connection-flow-content">
+            <section class="engine-step" *ngIf="step === 'engine'" @fadeIn>
+                <div class="engine-search">
+                    <img src="icons/database.png" height="14px" width="14px" alt="">
+                    <input type="text" data-autofocus [(ngModel)]="engineFilter"
+                        [placeholder]="t('connection.searchEngine')" [attr.aria-label]="t('connection.searchEngine')"
+                        (keydown.enter)="selectFirstEngine()">
+                </div>
 
-            <div class="my-4"></div>
+                <p class="engine-message" *ngIf="loadingEngines" @fadeIn>{{ t('connection.loadingEngines') }}</p>
+                <p class="engine-message error" *ngIf="engineLoadError" @fadeIn>{{ engineLoadError }}</p>
 
-            <h2 class="subtitle">{{ t('connection.databaseType') }}</h2>
-            <app-input-list #database *ngIf="!isEditing" [list]="dataList" [displayKey]="'name'" [width]="'400px'"
-                [placeholder]="t('connection.databasePlaceholder')"
-                (itemSelected)="onDatabaseSelected($event)"></app-input-list>
-            <input *ngIf="isEditing" [value]="sgbd" type="text" class="input-page" readonly />
+                <div class="engine-grid" *ngIf="!loadingEngines" [@listStagger]="filteredEngines.length">
+                    <button type="button" class="engine-card" *ngFor="let engine of filteredEngines; trackBy: trackEngine"
+                        [class.selected]="selectedEngine?.name === engine.name" (click)="selectEngine(engine)">
+                        <span class="engine-logo">
+                            <img [src]="getLogo(engine.name)" alt="">
+                        </span>
+                        <span class="engine-text">
+                            <strong>{{ engine.label }}</strong>
+                            <small>{{ t(engine.profile.descriptionKey) }}</small>
+                        </span>
+                        <span class="engine-kind" [class.file]="engine.profile.kind === 'file'">
+                            {{ engine.profile.kind === 'file' ? t('connection.kind.file') : t('connection.kind.server') }}
+                        </span>
+                    </button>
+                </div>
 
-            <div class="my-4"></div>
+                <p class="engine-message" *ngIf="!loadingEngines && !engineLoadError && filteredEngines.length === 0" @fadeIn>
+                    {{ t('connection.noEngineFound') }}
+                </p>
+            </section>
 
-            <div *ngIf="sgbd" @expandCollapse>
-                <h2 class="subtitle">{{ t('connection.version') }}</h2>
-                <app-input-list #version *ngIf="!isEditing" [list]="versionList" [displayKey]="'name'" [width]="'400px'"
-                    [placeholder]="t('connection.versionPlaceholder')"
-                    (itemSelected)="onVersionSelected($event)">
-                </app-input-list>
-                <input *ngIf="isEditing" [value]="sgbdVersion" type="text" class="input-page" readonly />
-            </div>
+            <section class="details-step" *ngIf="step === 'details' && selectedEngine" @fadeIn
+                (keydown.enter)="onDetailsEnter($event)">
+                <div class="engine-summary">
+                    <span class="engine-logo">
+                        <img [src]="getLogo(selectedEngine.name)" alt="">
+                    </span>
+                    <span class="engine-text">
+                        <strong>{{ selectedEngine.label }}</strong>
+                        <small>{{ t(selectedEngine.profile.descriptionKey) }}</small>
+                    </span>
+                    <app-button *ngIf="!isEditing" compact (pressed)="changeEngine()">
+                        {{ t('connection.changeEngine') }}
+                    </app-button>
+                </div>
 
-            <div class="my-4"></div>
-
-            <div *ngIf="sgbd && sgbdVersion" @expandCollapse>
-                <div class="d-flex align-items-center w-100">
-                    <h2 class="subtitle w-100">{{ t('connection.details') }}</h2>
-                    <div class="img-test">
-                        <img [src]="getDatabaseLogoPath()" height="20px" width="20px">
+                <div class="field" *ngIf="versionOptions.length > 1">
+                    <span class="field-label">{{ t('connection.driverVersion') }}</span>
+                    <div class="version-options">
+                        <app-button *ngFor="let version of versionOptions" compact
+                            [active]="sgbdVersion === version" (pressed)="selectVersion(version)">
+                            {{ getVersionLabel(version) }}
+                        </app-button>
                     </div>
                 </div>
-                <div class="d-flex flex-column w-100 gap-2">
-                    <div class="d-flex w-100 gap-2">
-                        <app-sqlite-file-explorer *ngIf="isSQLite" [(selectedPath)]="connectionConfig.host"></app-sqlite-file-explorer>
-                        <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.host" type="text" class="input-page"
-                            [placeholder]="getHostPlaceholder()" />
-                        <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.port" type="number" class="input-page input-min"
-                            [placeholder]="t('connection.portPlaceholder')" />
+
+                <label class="field">
+                    <span class="field-label">
+                        {{ t('connection.name') }}
+                        <small>{{ connectionName.length }}/{{ nameMaxLength }}</small>
+                    </span>
+                    <input type="text" class="input-page" [attr.data-autofocus]="isEditing ? '' : null"
+                        [maxlength]="nameMaxLength" [ngModel]="connectionName" (ngModelChange)="onNameChanged($event)"
+                        [placeholder]="t('connection.namePlaceholder')">
+                </label>
+
+                <ng-container *ngIf="isFileEngine; else serverFields">
+                    <div class="field">
+                        <span class="field-label">{{ t('connection.fileLabel') }}</span>
+                        <div class="input-with-action" *ngIf="canPickFile">
+                            <input type="text" class="input-page" [attr.data-autofocus]="isEditing ? null : ''"
+                                [(ngModel)]="connectionConfig.host" (ngModelChange)="onConfigChanged()"
+                                [placeholder]="t('connection.filePlaceholder')">
+                            <app-button variant="accent" (pressed)="pickFile('host')">{{ t('connection.browse') }}</app-button>
+                        </div>
+                        <app-sqlite-file-explorer *ngIf="!canPickFile" [selectedPath]="connectionConfig.host"
+                            (selectedPathChange)="onFileSelected('host', $event)"></app-sqlite-file-explorer>
+                        <small class="field-hint">{{ t('connection.fileHint') }}</small>
                     </div>
-                    <input *ngIf="isOracle" [(ngModel)]="connectionConfig.serviceName" type="text" class="input-page"
-                        [placeholder]="t('connection.serviceNamePlaceholder')" />
-                    <input *ngIf="isFirebird" [(ngModel)]="connectionConfig.databasePath" type="text" class="input-page"
-                        [placeholder]="t('connection.databasePathPlaceholder')" />
-                    <input *ngIf="!isSQLite" [(ngModel)]="connectionConfig.user" type="text" class="input-page"
-                        [placeholder]="t('connection.userPlaceholder')" />
-                    <div class="d-flex w-100 gap-2">
-                        <input [(ngModel)]="connectionConfig.password" type="password" class="input-page"
-                            [placeholder]="t('connection.passwordPlaceholder')" *ngIf="!isSQLite" />
-                        <button class="btn-page-2 bg-blue" (click)="testConnection()">{{ t('connection.try') }}</button>
+                </ng-container>
+
+                <ng-template #serverFields>
+                    <div class="field-row">
+                        <label class="field grow">
+                            <span class="field-label">{{ t('connection.hostLabel') }}</span>
+                            <input type="text" class="input-page" [attr.data-autofocus]="isEditing ? null : ''"
+                                [(ngModel)]="connectionConfig.host" (ngModelChange)="onConfigChanged()"
+                                [placeholder]="t('connection.hostExample')">
+                        </label>
+                        <label class="field port">
+                            <span class="field-label">{{ t('connection.portLabel') }}</span>
+                            <input type="number" class="input-page" [(ngModel)]="connectionConfig.port"
+                                (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.portPlaceholder')">
+                        </label>
+                    </div>
+
+                    <label class="field" *ngIf="profile.requiresServiceName">
+                        <span class="field-label">{{ t('connection.serviceNameLabel') }}</span>
+                        <input type="text" class="input-page" [(ngModel)]="connectionConfig.serviceName"
+                            (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.serviceNamePlaceholder')">
+                    </label>
+
+                    <div class="field" *ngIf="profile.requiresDatabasePath">
+                        <span class="field-label">{{ t('connection.databasePathLabel') }}</span>
+                        <div class="input-with-action">
+                            <input type="text" class="input-page" [(ngModel)]="connectionConfig.databasePath"
+                                (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.databasePathPlaceholder')">
+                            <app-button *ngIf="canPickFile" variant="accent" (pressed)="pickFile('databasePath')">
+                                {{ t('connection.browse') }}
+                            </app-button>
+                        </div>
+                        <small class="field-hint">{{ t('connection.databasePathHint') }}</small>
+                    </div>
+
+                    <div class="field-row">
+                        <label class="field grow">
+                            <span class="field-label">{{ t('connection.userLabel') }}</span>
+                            <input type="text" class="input-page" autocomplete="off" [(ngModel)]="connectionConfig.user"
+                                (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.userPlaceholder')">
+                        </label>
+                        <div class="field grow">
+                            <span class="field-label">{{ t('connection.passwordLabel') }}</span>
+                            <div class="password-input">
+                                <input [type]="showPassword ? 'text' : 'password'" class="input-page"
+                                    autocomplete="new-password" [(ngModel)]="connectionConfig.password"
+                                    (ngModelChange)="onConfigChanged()" [placeholder]="t('connection.passwordPlaceholder')"
+                                    [attr.aria-label]="t('connection.passwordLabel')">
+                                <app-button class="password-toggle" iconOnly
+                                    [title]="showPassword ? t('connection.hidePassword') : t('connection.showPassword')"
+                                    [ariaLabel]="showPassword ? t('connection.hidePassword') : t('connection.showPassword')"
+                                    (pressed)="togglePassword()">
+                                    <img [src]="showPassword ? 'icons/eye-off.png' : 'icons/eye.png'" height="16px" width="16px" alt="">
+                                </app-button>
+                            </div>
+                        </div>
+                    </div>
+                </ng-template>
+
+                <div class="test-status" *ngIf="testStatus !== 'idle'" @slideInOut role="status"
+                    [class.testing]="testStatus === 'testing'" [class.success]="testStatus === 'success'"
+                    [class.error]="testStatus === 'error'">
+                    <span class="status-indicator" aria-hidden="true"></span>
+                    <span class="status-text">
+                        <strong>{{ testTitle }}</strong>
+                        <small *ngIf="testMessage">{{ testMessage }}</small>
+                    </span>
+                </div>
+
+                <p class="save-error" *ngIf="saveError" @slideInOut role="alert">{{ saveError }}</p>
+            </section>
+
+            <section class="defaults-step" *ngIf="step === 'defaults' && selectedEngine" @fadeIn>
+                <div class="engine-summary">
+                    <span class="engine-logo">
+                        <img [src]="getLogo(selectedEngine.name)" alt="">
+                    </span>
+                    <span class="engine-text">
+                        <strong>{{ connectionName }}</strong>
+                        <small>{{ connectionConfig.host }}<ng-container *ngIf="connectionConfig.port">:{{ connectionConfig.port }}</ng-container></small>
+                    </span>
+                </div>
+
+                <div class="defaults-question">
+                    <app-checkbox [checked]="useDefaultTarget" [label]="defaultTargetQuestion" wrapLabel
+                        (checkedChange)="onDefaultTargetToggled($event)"></app-checkbox>
+                    <small>{{ t('connection.defaults.description') }}</small>
+                </div>
+
+                <div class="default-targets" *ngIf="useDefaultTarget" @slideInOut>
+                    <p class="engine-message" *ngIf="targetsStatus === 'loading'" @fadeIn>{{ t('connection.defaults.loading') }}</p>
+
+                    <div class="targets-error" *ngIf="targetsStatus === 'error'" @fadeIn>
+                        <p class="save-error" role="alert">{{ targetsError }}</p>
+                        <app-button compact (pressed)="ensureTargetsLoaded(true)">{{ t('connection.defaults.retry') }}</app-button>
+                    </div>
+
+                    <div class="field-row" *ngIf="targetsStatus === 'loaded'" @fadeIn>
+                        <div class="field grow" *ngIf="requiresDefaultDatabase">
+                            <span class="field-label">{{ t('connection.defaults.databaseLabel') }}</span>
+                            <app-input-list [list]="databaseOptions" [displayKey]="'name'" [valueKey]="'name'"
+                                [selectedValue]="defaultDatabase" [width]="'100%'"
+                                [placeholder]="t('connection.defaults.databasePlaceholder')"
+                                (itemSelected)="onDefaultDatabaseSelected($event)">
+                            </app-input-list>
+                        </div>
+                        <div class="field grow" *ngIf="requiresDefaultSchema">
+                            <span class="field-label">{{ t('connection.defaults.schemaLabel') }}</span>
+                            <app-input-list [list]="schemaOptions" [displayKey]="'name'" [valueKey]="'name'"
+                                [selectedValue]="defaultSchema" [width]="'100%'" [disabled]="waitingForDatabase"
+                                [placeholder]="waitingForDatabase ? t('connection.defaults.selectDatabaseFirst') : t('connection.defaults.schemaPlaceholder')"
+                                (itemSelected)="onDefaultSchemaSelected($event)">
+                            </app-input-list>
+                            <small class="field-hint" *ngIf="!waitingForDatabase && schemaOptions.length === 0">
+                                {{ t('connection.defaults.noSchemas') }}
+                            </small>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-        </div>
-        <div class="modal-footer">
-            <app-button variant="danger" (pressed)="onClose()">{{ t('connection.cancel') }}</app-button>
-            <app-button (pressed)="newConnection()">
-                {{ isEditing ? t('connection.save') : t('connection.add') }}
-            </app-button>
+                <p class="save-error" *ngIf="saveError" @slideInOut role="alert">{{ saveError }}</p>
+            </section>
         </div>
     </div>
-</div>
 
-<app-toast #toast></app-toast>
+    <div modal-footer class="connection-footer">
+        <ng-container *ngIf="step === 'details'">
+            <app-button variant="accent" [disabled]="!canTest || testStatus === 'testing' || saving"
+                (pressed)="testConnection()">
+                {{ t('connection.testAction') }}
+            </app-button>
+            <span class="footer-spacer"></span>
+            <app-button variant="danger" (pressed)="cancel()">{{ t('connection.cancel') }}</app-button>
+            <app-button [disabled]="!canSave || saving || testStatus === 'testing'" (pressed)="submitPrimary()">
+                {{ primaryActionLabel }}
+            </app-button>
+        </ng-container>
+
+        <ng-container *ngIf="step === 'defaults'">
+            <app-button [disabled]="saving" (pressed)="backToDetails()">{{ t('connection.back') }}</app-button>
+            <span class="footer-spacer"></span>
+            <app-button variant="danger" (pressed)="cancel()">{{ t('connection.cancel') }}</app-button>
+            <app-button [disabled]="!canFinish || saving || targetsStatus === 'loading'" (pressed)="save()">
+                {{ primaryActionLabel }}
+            </app-button>
+        </ng-container>
+
+        <ng-template [ngIf]="step === 'engine'">
+            <app-button variant="danger" (pressed)="cancel()">{{ t('connection.cancel') }}</app-button>
+        </ng-template>
+    </div>
+</app-modal>

@@ -10,6 +10,9 @@ router.post('/test-connection', (req, res) => {
 router.post('/connect', (req, res) => {
   void CPostgresV1.connection(req, res);
 });
+router.post('/disconnect', (req, res) => {
+  void CPostgresV1.disconnect(req, res);
+});
 router.post('/database-version', (req, res) => {
   void CPostgresV1.databaseVersion(req, res);
 });

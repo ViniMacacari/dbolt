@@ -3,7 +3,7 @@
         (input)="onSearchInput($event)" (focus)="openDropdown()" [style.width]="width" [disabled]="disabled" />
     <div *ngIf="isDropdownOpen" class="dropdown-list" @popInOut appSmoothHeight>
         <ul class="dropdown-options">
-            <li *ngFor="let item of filteredList; trackBy: trackByItem" class="dropdown-item"
+            <li *ngFor="let item of filteredList; trackBy: trackByItem" class="dropdown-item" [attr.title]="item[displayKey]"
                 (mousedown)="$event.preventDefault()" (click)="selectItem(item)">
                 {{ item[displayKey] }}
             </li>
