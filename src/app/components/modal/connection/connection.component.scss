@@ -254,6 +254,21 @@
     }
 }
 
+.password-input {
+    position: relative;
+
+    .input-page {
+        padding-right: 48px;
+    }
+
+    .password-toggle {
+        position: absolute;
+        right: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+}
+
 .version-options {
     display: flex;
     flex-wrap: wrap;
