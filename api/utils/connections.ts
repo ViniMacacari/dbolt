@@ -88,6 +88,29 @@ class DbConnections {
     return decryptedConnections[0] ?? null;
   }
 
+  async reorderConnections(orderedIds: number[]): Promise<SavedConnectionSummary[]> {
+    const connections = await this.readStoredConnectionsFile();
+    const connectionsById = new Map(connections.map((connection) => [connection.id, connection]));
+    const orderedConnections: SavedConnection[] = [];
+
+    for (const id of orderedIds) {
+      const connection = connectionsById.get(Number(id));
+      if (connection) {
+        orderedConnections.push(connection);
+        connectionsById.delete(connection.id);
+      }
+    }
+
+    const reorderedConnections = [
+      ...orderedConnections,
+      ...connections.filter((connection) => connectionsById.has(connection.id))
+    ];
+
+    await this.writeConnectionsFile(reorderedConnections);
+
+    return reorderedConnections.map(({ password: _password, ...connection }) => connection);
+  }
+
   async deleteConnectionById(id: number): Promise<boolean> {
     const connections = await this.readStoredConnectionsFile();
     const updatedConnections = connections.filter(
