@@ -197,26 +197,6 @@
     }
 }
 
-.link-button {
-    background: transparent;
-    border: 1px solid var(--dbolt-353535);
-    border-radius: 999px;
-    color: var(--dbolt-c9c9c9);
-    cursor: pointer;
-    font-family: 'Nunito';
-    font-size: .74em;
-    font-weight: 800;
-    padding: 5px 12px;
-    transition: background-color .16s ease, color .16s ease;
-
-    &:hover,
-    &:focus-visible {
-        background: var(--dbolt-232323);
-        color: var(--dbolt-f2f2f2);
-        outline: none;
-    }
-}
-
 .field-row {
     display: flex;
     gap: 12px;
@@ -298,67 +278,10 @@
     }
 }
 
-.password-input {
-    position: relative;
-
-    .field-input {
-        padding-right: 74px;
-    }
-}
-
-.password-toggle {
-    background: transparent;
-    border: none;
-    border-radius: 8px;
-    color: var(--dbolt-8f8f8f);
-    cursor: pointer;
-    font-family: 'Nunito';
-    font-size: .7em;
-    font-weight: 800;
-    padding: 4px 8px;
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-
-    &:hover,
-    &:focus-visible {
-        background: var(--dbolt-2b2b2b);
-        color: var(--dbolt-e8eaed);
-        outline: none;
-    }
-}
-
-.segmented {
-    background: var(--dbolt-151515);
-    border: 1px solid var(--dbolt-2d2d2d);
-    border-radius: 11px;
-    display: inline-flex;
-    gap: 4px;
-    padding: 3px;
-    width: fit-content;
-
-    button {
-        background: transparent;
-        border: none;
-        border-radius: 8px;
-        color: var(--dbolt-969696);
-        cursor: pointer;
-        font-family: 'Nunito';
-        font-size: .78em;
-        font-weight: 800;
-        padding: 6px 14px;
-        transition: background-color .16s ease, color .16s ease;
-
-        &:hover {
-            color: var(--dbolt-e8eaed);
-        }
-
-        &.active {
-            background: var(--dbolt-2b3340);
-            color: var(--dbolt-9fc5f0);
-        }
-    }
+.version-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .test-status {
