@@ -2,6 +2,7 @@ import express from 'express';
 
 import LoadConnections from '../../services/dbolt/load-connection.js';
 import SaveConnection from '../../services/dbolt/save-connection.js';
+import DbConnections from '../../utils/connections.js';
 import { sendBadRequest, sendInternalError } from '../../utils/http.js';
 
 import type { SavedConnectionInput } from '../../types.js';
@@ -50,6 +51,22 @@ router.get('/:id', async (req, res) => {
   } catch (error: unknown) {
     console.error(`Error loading connection with ID ${req.params.id}:`, error);
     sendInternalError(res, error, 'Failed to load connection');
+  }
+});
+
+router.put('/order', async (req, res) => {
+  try {
+    const ids = (req.body as { ids?: unknown })?.ids;
+
+    if (!Array.isArray(ids) || !ids.every((id) => Number.isInteger(Number(id)))) {
+      sendBadRequest(res, 'A list of connection ids is required');
+      return;
+    }
+
+    const connections = await DbConnections.reorderConnections(ids.map((id) => Number(id)));
+    res.status(200).json({ success: true, data: connections.map((connection) => connection.id) });
+  } catch (error: unknown) {
+    sendInternalError(res, error, 'Failed to reorder connections');
   }
 });
 
