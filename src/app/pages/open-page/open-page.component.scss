@@ -51,7 +51,6 @@
         font-size: clamp(1.55em, 2.2vw, 2em);
         font-weight: 850;
         letter-spacing: -.025em;
-        margin-top: 9px;
     }
 
     p {
@@ -68,19 +67,6 @@
     }
 }
 
-.home-kicker {
-    align-items: center;
-    color: var(--dbolt-9fbede);
-    display: flex;
-    font-family: 'Nunito';
-    font-size: .69em;
-    font-weight: 900;
-    gap: 9px;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
-
-.home-kicker-icon,
 .item-logo,
 .stage-logo,
 .open-workspace-icon {
@@ -88,13 +74,6 @@
     display: flex;
     flex: 0 0 auto;
     justify-content: center;
-}
-
-.home-kicker-icon {
-    background: var(--dbolt-1c2041);
-    border-radius: 9px;
-    height: 30px;
-    width: 30px;
 }
 
 .header-actions {
@@ -292,6 +271,34 @@
     &:focus-visible {
         outline: 2px solid var(--dbolt-739eca);
         outline-offset: 1px;
+    }
+
+    &.connection-ghost {
+        background: var(--dbolt-131313);
+        border: 1px dashed var(--dbolt-353535);
+
+        > * {
+            opacity: .25;
+        }
+    }
+
+    &.connection-chosen {
+        background: var(--dbolt-232020);
+        border-color: var(--dbolt-444);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .45);
+    }
+
+    &.connection-dragging {
+        cursor: grabbing;
+    }
+}
+
+.connection-list.dragging {
+    cursor: grabbing;
+
+    .connection-item:hover:not(.connection-chosen):not(.connection-ghost) {
+        background: transparent;
+        border-color: transparent;
     }
 }
 
