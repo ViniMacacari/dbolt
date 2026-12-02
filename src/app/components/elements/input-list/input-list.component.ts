@@ -81,7 +81,13 @@ export class InputListComponent implements OnChanges {
   onSearchInput(event: Event): void {
     if (this.disabled) return
     this.searchValue = (event.target as HTMLInputElement).value
+    this.isDropdownOpen = true
     this.updateSearch()
+  }
+
+  onInputClick(): void {
+    if (this.isDropdownOpen) return
+    this.openDropdown()
   }
 
   selectItem(item: { [key: string]: string | number }): void {
