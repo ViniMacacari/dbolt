@@ -52,7 +52,7 @@
                     <span class="field-label">{{ t('connection.driverVersion') }}</span>
                     <div class="version-options">
                         <app-button *ngFor="let version of versionOptions" compact
-                            [variant]="sgbdVersion === version ? 'accent' : 'primary'" (pressed)="selectVersion(version)">
+                            [active]="sgbdVersion === version" (pressed)="selectVersion(version)">
                             {{ getVersionLabel(version) }}
                         </app-button>
                     </div>
