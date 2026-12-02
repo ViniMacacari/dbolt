@@ -48,7 +48,7 @@ interface ConnectionPayload {
   databasePath?: string
 }
 
-const NAME_MAX_LENGTH = 14
+const NAME_MAX_LENGTH = 40
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1']
 const STEP_FOCUS_DELAY_MS = 220
 
