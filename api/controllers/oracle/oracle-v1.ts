@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 
+import OracleV1 from '../../models/oracle/oracle-v1.js';
+
 import SOracleV1 from '../../services/connections/oracle/oracle-v1.js';
 import LSOracleV1 from '../../services/lists/oracle/oracle-v1.js';
 import SSchemaOracleV1 from '../../services/schemas/oracle/oracle-v1.js';
@@ -227,6 +229,24 @@ class COracleV1 {
   async objectDiagram(req: Request<TableNameParams>, res: Response): Promise<void> {
     try {
       sendServiceResult(res, await DiagramOracleV1.objectDiagram(req.params.tableName, getConnectionKey(req)));
+    } catch (error: unknown) {
+      sendInternalError(res, error);
+    }
+  }
+
+  async disconnect(
+    req: Request<Record<string, never>, unknown, ConnectionContextPayload>,
+    res: Response
+  ): Promise<void> {
+    const connectionKey = req.body?.connectionKey;
+    if (!connectionKey || connectionKey === 'default') {
+      sendBadRequest(res, 'A dedicated connection key is required');
+      return;
+    }
+
+    try {
+      await new OracleV1().disconnect(connectionKey);
+      sendServiceResult(res, { success: true, message: 'Disconnected' });
     } catch (error: unknown) {
       sendInternalError(res, error);
     }
