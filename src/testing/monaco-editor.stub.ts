@@ -83,6 +83,21 @@ class FakeTextModel {
       .reduce((offset, line) => offset + line.length + 1, 0) + Math.max(0, position.column - 1)
   }
 
+  getPositionAt(offset: number): { lineNumber: number; column: number } {
+    const lines = this.value.split(/\r\n|\r|\n/)
+    let remaining = Math.max(0, offset)
+
+    for (let index = 0; index < lines.length; index++) {
+      if (remaining <= lines[index].length) {
+        return { lineNumber: index + 1, column: remaining + 1 }
+      }
+
+      remaining -= lines[index].length + 1
+    }
+
+    return { lineNumber: lines.length, column: (lines.at(-1) || '').length + 1 }
+  }
+
   getWordAtPosition(position: { lineNumber: number; column: number }): { word: string; startColumn: number; endColumn: number } | null {
     const line = this.getLineContent(position.lineNumber)
     const offset = Math.max(0, position.column - 1)
@@ -241,6 +256,7 @@ export namespace editor {
     getFullModelRange(): IRange
     getValueInRange(range: IRange): string
     getOffsetAt(position: Position): number
+    getPositionAt(offset: number): Position
     getWordAtPosition(position: Position): any
   }
   export type IEditorMouseEvent = any

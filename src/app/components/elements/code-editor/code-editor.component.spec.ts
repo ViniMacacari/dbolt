@@ -49,6 +49,30 @@ describe('CodeEditorComponent', () => {
     });
   });
 
+  it('keeps special characters of quoted table names when navigating with Ctrl+Click', () => {
+    const sql = 'SELECT T03."Code" FROM OITM T01 LEFT JOIN "@ITEM_FEATURE" T03 ON T03."ItemCode" = T01."ItemCode"';
+    const editor = (component as any).editor;
+    editor.setValue(sql);
+
+    const tableLink = (component as any).resolveSqlNavigationLink({
+      lineNumber: 1,
+      column: sql.indexOf('ITEM_FEATURE') + 1
+    });
+    const aliasLink = (component as any).resolveSqlNavigationLink({
+      lineNumber: 1,
+      column: sql.indexOf('T03 ON') + 1
+    });
+
+    expect(tableLink?.target.name).toBe('@ITEM_FEATURE');
+    expect(tableLink?.range).toEqual({
+      startLineNumber: 1,
+      startColumn: sql.indexOf('@ITEM_FEATURE') + 1,
+      endLineNumber: 1,
+      endColumn: sql.indexOf('@ITEM_FEATURE') + '@ITEM_FEATURE'.length + 1
+    });
+    expect(aliasLink?.target.name).toBe('@ITEM_FEATURE');
+  });
+
   it('preserves the referenced schema when navigating from an aliased column', () => {
     const sql = 'SELECT o.id FROM sales.orders o';
     const editor = (component as any).editor;

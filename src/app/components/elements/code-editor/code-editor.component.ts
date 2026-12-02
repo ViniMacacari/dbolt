@@ -881,18 +881,19 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
     const model = this.editor?.getModel()
     if (!model) return null
 
-    const clickedIdentifier = this.getIdentifierAtPosition(model, position)
-    if (!clickedIdentifier) return null
+    const wordIdentifier = this.getIdentifierAtPosition(model, position)
+    if (!wordIdentifier) return null
 
     const sql = model.getValue()
     const sanitizedSql = this.replaceStringsAndComments(sql)
-    const statementSql = this.extractCurrentStatement(sanitizedSql, clickedIdentifier.offset)
+    const statementSql = this.extractCurrentStatement(sanitizedSql, wordIdentifier.offset)
     const tokens = this.tokenizeSql(statementSql)
     const aliases = this.resolveStatementTableAliases(tokens)
+    const currentToken = tokens.find((token) => token.start <= wordIdentifier.statementOffset && wordIdentifier.statementOffset < token.end)
+    const clickedIdentifier = this.expandQuotedIdentifier(model, wordIdentifier, currentToken)
     const clickedName = this.normalizeIdentifier(clickedIdentifier.value)
     const clickedKey = clickedName.toLowerCase()
     const previousToken = this.findPreviousToken(tokens, clickedIdentifier.statementOffset)
-    const currentToken = tokens.find((token) => token.start <= clickedIdentifier.statementOffset && clickedIdentifier.statementOffset < token.end)
     const nextToken = currentToken ? tokens[tokens.indexOf(currentToken) + 1] : null
 
     if (aliases.has(clickedKey)) {
@@ -940,6 +941,34 @@ export class CodeEditorComponent implements AfterViewChecked, OnDestroy, OnChang
     }
 
     return null
+  }
+
+  private expandQuotedIdentifier(
+    model: monaco.editor.ITextModel,
+    identifier: { value: string, offset: number, statementOffset: number, range: monaco.IRange },
+    token: SqlNavigationToken | undefined
+  ): { value: string, offset: number, statementOffset: number, range: monaco.IRange } {
+    if (!token || !/^[`"[]/.test(token.value)) return identifier
+
+    const statementStart = identifier.offset - identifier.statementOffset
+    const startOffset = statementStart + token.start + 1
+    const endOffset = statementStart + token.end - 1
+    if (endOffset <= startOffset) return identifier
+
+    const start = model.getPositionAt(startOffset)
+    const end = model.getPositionAt(endOffset)
+
+    return {
+      value: this.normalizeIdentifier(token.value),
+      offset: startOffset,
+      statementOffset: token.start + 1,
+      range: {
+        startLineNumber: start.lineNumber,
+        startColumn: start.column,
+        endLineNumber: end.lineNumber,
+        endColumn: end.column
+      }
+    }
   }
 
   private getIdentifierAtPosition(
