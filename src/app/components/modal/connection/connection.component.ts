@@ -3,6 +3,12 @@ import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { InternalApiService } from '../../../services/requests/internal-api.service'
 import { SQLiteFileExplorerComponent } from '../../elements/sqlite-file-explorer/sqlite-file-explorer.component'
+import { InputListComponent } from '../../elements/input-list/input-list.component'
+import { CheckboxComponent } from '../../elements/checkbox/checkbox.component'
+import {
+  ConnectionTargetEntry,
+  ConnectionTargetsService
+} from '../../../services/connection-targets/connection-targets.service'
 import { ConnectionsService } from '../../../services/resolve-connections/connections.service'
 import type { SavedConnection } from '../../../services/resolve-connections/connections.service'
 import { DatabaseVersionService } from '../../../services/database-version/database-version.service'
@@ -19,8 +25,9 @@ import {
   sortDatabaseEngines
 } from '../../../config/database-engines.config'
 
-type ConnectionStep = 'engine' | 'details'
+type ConnectionStep = 'engine' | 'details' | 'defaults'
 type TestStatus = 'idle' | 'testing' | 'success' | 'error'
+type TargetsStatus = 'idle' | 'loading' | 'loaded' | 'error'
 type FileTarget = 'host' | 'databasePath'
 
 interface EngineOption {
@@ -57,7 +64,16 @@ const STEP_FOCUS_DELAY_MS = 220
   standalone: true,
   templateUrl: './connection.component.html',
   styleUrls: ['./connection.component.scss'],
-  imports: [CommonModule, FormsModule, SQLiteFileExplorerComponent, ButtonComponent, ModalComponent, SmoothHeightDirective],
+  imports: [
+    CommonModule,
+    FormsModule,
+    SQLiteFileExplorerComponent,
+    InputListComponent,
+    CheckboxComponent,
+    ButtonComponent,
+    ModalComponent,
+    SmoothHeightDirective
+  ],
   animations: [fadeIn, listStagger, slideInOut]
 })
 export class ConnectionComponent implements OnInit {
@@ -81,7 +97,14 @@ export class ConnectionComponent implements OnInit {
   testMessage = ''
   saving = false
   saveError = ''
+  useDefaultTarget = false
+  targetsStatus: TargetsStatus = 'idle'
+  targetsError = ''
+  defaultDatabase = ''
+  defaultSchema = ''
 
+  private targetEntries: ConnectionTargetEntry[] = []
+  private targetsSignature = ''
   private nameTouched = false
   private testedSignature = ''
   private detectedVersion = ''
@@ -93,6 +116,7 @@ export class ConnectionComponent implements OnInit {
     private language: AppLanguageService,
     private databaseLogo: DatabaseLogoService,
     private filePicker: DatabaseFilePickerService,
+    private connectionTargets: ConnectionTargetsService,
     private elementRef: ElementRef<HTMLElement>
   ) { }
 
@@ -143,12 +167,62 @@ export class ConnectionComponent implements OnInit {
     return this.isEditing ? this.t('connection.kicker.edit') : this.t('connection.kicker.create')
   }
 
+  get supportsDefaultTarget(): boolean {
+    return this.connectionTargets.supportsDefaultTarget(this.selectedEngine?.name || '')
+  }
+
+  get requiresDefaultDatabase(): boolean {
+    return this.connectionTargets.requiresDatabase(this.selectedEngine?.name || '')
+  }
+
+  get requiresDefaultSchema(): boolean {
+    return this.connectionTargets.requiresSchema(this.selectedEngine?.name || '')
+  }
+
+  get defaultTargetQuestion(): string {
+    if (this.requiresDefaultDatabase && this.requiresDefaultSchema) return this.t('connection.defaults.questionBoth')
+    if (this.requiresDefaultDatabase) return this.t('connection.defaults.questionDatabase')
+    return this.t('connection.defaults.questionSchema')
+  }
+
+  get databaseOptions(): { name: string }[] {
+    return this.targetEntries.map((entry) => ({ name: entry.database }))
+  }
+
+  get schemaOptions(): { name: string }[] {
+    return this.connectionTargets
+      .schemasFor(this.selectedEngine?.name || '', this.targetEntries, this.defaultDatabase)
+      .map((schema) => ({ name: schema }))
+  }
+
+  get waitingForDatabase(): boolean {
+    return this.requiresDefaultDatabase && !this.defaultDatabase
+  }
+
+  get canFinish(): boolean {
+    if (!this.canSave) return false
+    if (!this.useDefaultTarget) return true
+    if (this.targetsStatus !== 'loaded') return false
+    if (this.requiresDefaultDatabase && !this.defaultDatabase) return false
+    if (this.requiresDefaultSchema && this.schemaOptions.length > 0 && !this.defaultSchema) return false
+
+    return true
+  }
+
+  get primaryActionLabel(): string {
+    if (this.saving) return this.t('connection.saving')
+    if (this.step === 'details' && this.supportsDefaultTarget) return this.t('connection.continue')
+    return this.isEditing ? this.t('connection.saveChanges') : this.t('connection.addConnection')
+  }
+
   get modalTitle(): string {
+    if (this.step === 'defaults') return this.t('connection.defaults.title')
     if (this.step === 'engine' || !this.selectedEngine) return this.t('connection.chooseEngine')
     return this.isEditing && this.connection?.name ? this.connection.name : this.selectedEngine.label
   }
 
   get modalSubtitle(): string {
+    if (this.step === 'defaults') return this.t('connection.defaults.subtitle')
     if (this.step === 'engine' || !this.selectedEngine) return this.t('connection.chooseEngineHint')
     return this.isFileEngine ? this.t('connection.kind.fileHint') : this.t('connection.kind.serverHint')
   }
@@ -191,6 +265,10 @@ export class ConnectionComponent implements OnInit {
       this.connectionConfig = this.createEmptyConfig(engine.profile)
       this.showPassword = false
       this.resetTest()
+      this.resetTargets()
+      this.useDefaultTarget = false
+      this.defaultDatabase = ''
+      this.defaultSchema = ''
       this.suggestName()
     }
 
@@ -260,7 +338,102 @@ export class ConnectionComponent implements OnInit {
     if (target?.tagName === 'BUTTON') return
 
     event.preventDefault()
-    void this.save()
+    void this.submitPrimary()
+  }
+
+  async submitPrimary(): Promise<void> {
+    if (this.step === 'details' && this.supportsDefaultTarget) {
+      await this.continueToDefaults()
+      return
+    }
+
+    await this.save()
+  }
+
+  async continueToDefaults(): Promise<void> {
+    if (!this.selectedEngine || this.saving) return
+
+    if (!this.connectionName.trim()) {
+      this.saveError = this.t('connection.nameRequired')
+      return
+    }
+
+    if (!this.canSave) return
+
+    const alreadyTested = this.testStatus === 'success' && this.testedSignature === this.getConfigSignature()
+    if (!alreadyTested && !(await this.testConnection())) return
+
+    this.saveError = ''
+    this.step = 'defaults'
+
+    if (this.useDefaultTarget) {
+      await this.ensureTargetsLoaded()
+    }
+  }
+
+  backToDetails(): void {
+    this.step = 'details'
+    this.saveError = ''
+    this.focusStep()
+  }
+
+  async onDefaultTargetToggled(checked: boolean): Promise<void> {
+    this.useDefaultTarget = checked
+    this.saveError = ''
+
+    if (checked) {
+      await this.ensureTargetsLoaded()
+    }
+  }
+
+  async ensureTargetsLoaded(force = false): Promise<void> {
+    if (!this.selectedEngine) return
+
+    const signature = this.getConfigSignature()
+    if (!force && this.targetsSignature === signature && this.targetsStatus !== 'error') return
+
+    this.targetsSignature = signature
+    this.targetsStatus = 'loading'
+    this.targetsError = ''
+    this.targetEntries = []
+
+    try {
+      const entries = await this.connectionTargets.load({
+        database: this.selectedEngine.name,
+        version: this.sgbdVersion,
+        ...this.getConnectionConfigPayload()
+      })
+      if (signature !== this.targetsSignature) return
+
+      this.targetEntries = entries
+      this.defaultDatabase = this.requiresDefaultDatabase
+        ? this.connectionTargets.suggestDatabase(entries, this.defaultDatabase)
+        : ''
+      this.defaultSchema = this.connectionTargets.suggestSchema(
+        this.schemaOptions.map((schema) => schema.name),
+        this.defaultSchema
+      )
+      this.targetsStatus = 'loaded'
+    } catch (error: any) {
+      if (signature !== this.targetsSignature) return
+
+      this.targetsStatus = 'error'
+      this.targetsError = error?.error || error?.message || this.t('connection.defaults.loadFailed')
+    }
+  }
+
+  onDefaultDatabaseSelected(item: { [key: string]: string | number } | null): void {
+    this.defaultDatabase = item ? String(item['name'] ?? '') : ''
+    this.defaultSchema = this.connectionTargets.suggestSchema(
+      this.schemaOptions.map((schema) => schema.name),
+      this.defaultSchema
+    )
+    this.saveError = ''
+  }
+
+  onDefaultSchemaSelected(item: { [key: string]: string | number } | null): void {
+    this.defaultSchema = item ? String(item['name'] ?? '') : ''
+    this.saveError = ''
   }
 
   cancel(): void {
@@ -316,6 +489,7 @@ export class ConnectionComponent implements OnInit {
     }
 
     if (!this.canSave) return
+    if (this.step === 'defaults' && !this.canFinish) return
 
     this.saving = true
     this.saveError = ''
@@ -332,8 +506,7 @@ export class ConnectionComponent implements OnInit {
         version: this.sgbdVersion,
         databaseVersion: this.detectedVersion || this.databaseVersion.unknownVersion,
         ...this.getConnectionConfigPayload(),
-        defaultDatabase: this.connection?.defaultDatabase,
-        defaultSchema: this.connection?.defaultSchema
+        ...this.getDefaultTargetPayload()
       }
 
       if (this.connection) {
@@ -394,6 +567,9 @@ export class ConnectionComponent implements OnInit {
     this.sgbdVersion = connection.version || engine.versions[0] || ''
     this.connectionName = connection.name
     this.nameTouched = true
+    this.defaultDatabase = connection.defaultDatabase || ''
+    this.defaultSchema = connection.defaultSchema || ''
+    this.useDefaultTarget = Boolean(connection.defaultDatabase || connection.defaultSchema)
     this.connectionConfig = {
       host: connection.host || '',
       port: connection.port === undefined || connection.port === null || connection.port === '' ? null : Number(connection.port),
@@ -451,6 +627,28 @@ export class ConnectionComponent implements OnInit {
 
   private getConfigSignature(): string {
     return JSON.stringify([this.selectedEngine?.name, this.sgbdVersion, this.getConnectionConfigPayload()])
+  }
+
+  private getDefaultTargetPayload(): { defaultDatabase?: string, defaultSchema?: string } {
+    if (!this.selectedEngine || !this.supportsDefaultTarget) {
+      return {
+        defaultDatabase: this.connection?.defaultDatabase,
+        defaultSchema: this.connection?.defaultSchema
+      }
+    }
+
+    if (!this.useDefaultTarget) {
+      return { defaultDatabase: undefined, defaultSchema: undefined }
+    }
+
+    return this.connectionTargets.toDefaultTarget(this.selectedEngine.name, this.defaultDatabase, this.defaultSchema)
+  }
+
+  private resetTargets(): void {
+    this.targetEntries = []
+    this.targetsSignature = ''
+    this.targetsStatus = 'idle'
+    this.targetsError = ''
   }
 
   private resetTest(): void {
