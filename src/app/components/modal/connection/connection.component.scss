@@ -24,9 +24,9 @@
 
 .engine-search {
     align-items: center;
-    background: var(--dbolt-232020);
-    border: 1px solid var(--dbolt-2d2d2d);
-    border-radius: 12px;
+    background: var(--dbolt-1b1b1b);
+    border: 1px solid var(--dbolt-353535);
+    border-radius: 15px;
     box-sizing: border-box;
     display: flex;
     gap: 10px;
@@ -35,7 +35,6 @@
     transition: border-color .16s ease, background-color .16s ease;
 
     &:focus-within {
-        background: var(--dbolt-262626);
         border-color: var(--dbolt-444);
     }
 
@@ -52,7 +51,8 @@
         color: var(--dbolt-e8eaed);
         flex: 1 1 auto;
         font-family: 'Nunito';
-        font-size: .86em;
+        font-size: 14px;
+        font-weight: 500;
         height: 100%;
         line-height: normal;
         margin: 0;
@@ -74,7 +74,7 @@
 
 .engine-card {
     align-items: center;
-    background: var(--dbolt-151515);
+    background: var(--dbolt-1b1b1b);
     border: 1px solid var(--dbolt-2d2d2d);
     border-radius: 14px;
     color: var(--dbolt-e8eaed);
@@ -92,8 +92,8 @@
 
     &:hover,
     &:focus-visible {
-        background: var(--dbolt-1f1f1f);
-        border-color: var(--dbolt-4a4a4a);
+        background: var(--dbolt-232323);
+        border-color: var(--dbolt-444);
         box-shadow: 0 10px 24px rgba(0, 0, 0, .28);
         outline: none;
         transform: translateY(-2px);
@@ -104,8 +104,8 @@
     }
 
     &.selected {
-        background: var(--dbolt-1f1f1f);
-        border-color: var(--dbolt-4a4a4a);
+        background: var(--dbolt-232323);
+        border-color: var(--dbolt-444);
     }
 
     .engine-logo {
@@ -119,8 +119,8 @@
 
 .engine-logo {
     align-items: center;
-    background: var(--dbolt-232323);
-    border: 1px solid var(--dbolt-2f2f2f);
+    background: var(--dbolt-0b0b0b);
+    border: 1px solid var(--dbolt-2d2d2d);
     border-radius: 12px;
     display: flex;
     flex: 0 0 auto;
@@ -185,7 +185,7 @@
 
 .engine-summary {
     align-items: center;
-    background: var(--dbolt-151515);
+    background: var(--dbolt-1b1b1b);
     border: 1px solid var(--dbolt-2d2d2d);
     border-radius: 14px;
     display: flex;
@@ -237,31 +237,6 @@
     }
 }
 
-.field-input {
-    background: var(--dbolt-232020);
-    border: 1px solid var(--dbolt-353535);
-    border-radius: 11px;
-    box-sizing: border-box;
-    color: var(--dbolt-e8eaed);
-    font-family: 'Nunito';
-    font-size: .86em;
-    font-weight: 600;
-    min-width: 0;
-    outline: none;
-    padding: 10px 12px;
-    transition: border-color .16s ease, background-color .16s ease;
-    width: 100%;
-
-    &::placeholder {
-        color: var(--dbolt-6f6f6f);
-    }
-
-    &:focus {
-        background: var(--dbolt-262626);
-        border-color: var(--dbolt-444);
-    }
-}
-
 .field-hint {
     color: var(--dbolt-777);
     font-size: .7em;
@@ -273,8 +248,9 @@
     display: flex;
     gap: 8px;
 
-    .field-input {
+    .input-page {
         flex: 1 1 auto;
+        min-width: 0;
     }
 }
 
@@ -286,7 +262,7 @@
 
 .test-status {
     align-items: center;
-    background: var(--dbolt-151515);
+    background: var(--dbolt-1b1b1b);
     border: 1px solid var(--dbolt-2d2d2d);
     border-radius: 12px;
     display: flex;
