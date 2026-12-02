@@ -9,15 +9,38 @@ export interface DatabaseEngineProfile {
   fileKind?: DatabaseFileKind
   requiresServiceName?: boolean
   requiresDatabasePath?: boolean
+  defaultDatabase?: boolean
+  defaultSchema?: boolean
 }
 
 export const DATABASE_ENGINE_PROFILES: Readonly<Record<string, DatabaseEngineProfile>> = {
-  Postgres: { label: 'PostgreSQL', kind: 'server', defaultPort: 5432, descriptionKey: 'connection.engine.postgres' },
-  MySQL: { label: 'MySQL', kind: 'server', defaultPort: 3306, descriptionKey: 'connection.engine.mysql' },
-  SqlServer: { label: 'SQL Server', kind: 'server', defaultPort: 1433, descriptionKey: 'connection.engine.sqlserver' },
-  Oracle: { label: 'Oracle', kind: 'server', defaultPort: 1521, descriptionKey: 'connection.engine.oracle', requiresServiceName: true },
-  MariaDB: { label: 'MariaDB', kind: 'server', defaultPort: 3306, descriptionKey: 'connection.engine.mariadb' },
-  Hana: { label: 'SAP HANA', kind: 'server', defaultPort: 30015, descriptionKey: 'connection.engine.hana' },
+  Postgres: {
+    label: 'PostgreSQL',
+    kind: 'server',
+    defaultPort: 5432,
+    descriptionKey: 'connection.engine.postgres',
+    defaultDatabase: true,
+    defaultSchema: true
+  },
+  MySQL: { label: 'MySQL', kind: 'server', defaultPort: 3306, descriptionKey: 'connection.engine.mysql', defaultDatabase: true },
+  SqlServer: {
+    label: 'SQL Server',
+    kind: 'server',
+    defaultPort: 1433,
+    descriptionKey: 'connection.engine.sqlserver',
+    defaultDatabase: true,
+    defaultSchema: true
+  },
+  Oracle: {
+    label: 'Oracle',
+    kind: 'server',
+    defaultPort: 1521,
+    descriptionKey: 'connection.engine.oracle',
+    requiresServiceName: true,
+    defaultSchema: true
+  },
+  MariaDB: { label: 'MariaDB', kind: 'server', defaultPort: 3306, descriptionKey: 'connection.engine.mariadb', defaultDatabase: true },
+  Hana: { label: 'SAP HANA', kind: 'server', defaultPort: 30015, descriptionKey: 'connection.engine.hana', defaultSchema: true },
   Firebird: {
     label: 'Firebird',
     kind: 'server',
