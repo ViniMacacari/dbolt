@@ -1,4 +1,5 @@
 import { SettingsComponent } from './settings.component'
+import { ConnectionTargetsService } from '../../../services/connection-targets/connection-targets.service'
 import { AiAssistantLimits, AiAssistantSettings } from '../../../services/ai-assistant/ai-assistant.model'
 
 const limits: AiAssistantLimits = {
@@ -91,7 +92,8 @@ describe('SettingsComponent', () => {
       language as any,
       settingsService,
       openAiOAuth,
-      theme as any
+      theme as any,
+      new ConnectionTargetsService({} as any)
     )
   })
 
