@@ -61,6 +61,28 @@ describe('OpenPageComponent', () => {
     expect(order(upward)).toBe('abcd');
   });
 
+  it('asks for confirmation before deleting a connection', async () => {
+    const connectionsService = TestBed.inject(ConnectionsService);
+    const remove = spyOn(connectionsService, 'deleteConnection').and.resolveTo();
+    spyOn(connectionsService, 'getCachedConnections').and.returnValue([]);
+    const connection = { id: 4, name: 'Reports' };
+    const click = new MouseEvent('click');
+
+    component.requestDeleteConnection(connection, click);
+    expect(component.pendingDeleteConnection).toBe(connection);
+    expect(component.deleteConnectionMessage).toContain('Reports');
+    expect(remove).not.toHaveBeenCalled();
+
+    component.cancelDeleteConnection();
+    expect(component.pendingDeleteConnection).toBeNull();
+    expect(remove).not.toHaveBeenCalled();
+
+    component.requestDeleteConnection(connection, click);
+    await component.confirmDeleteConnection();
+    expect(remove).toHaveBeenCalledWith(4);
+    expect(component.pendingDeleteConnection).toBeNull();
+  });
+
   it('only allows reordering while the list is not filtered', () => {
     component.connectionSearch = '';
     expect(component.canReorderConnections).toBeTrue();
