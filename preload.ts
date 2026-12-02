@@ -13,6 +13,7 @@ const WINDOW_STATE_CHANGED_CHANNEL = 'dbolt:window-state-changed';
 const WINDOW_CLOSE_REQUESTED_CHANNEL = 'dbolt:window-close-requested';
 const WINDOW_CLOSE_RESPONSE_CHANNEL = 'dbolt:window-close-response';
 const DATABASE_EXPORT_PATH_CHANNEL = 'dbolt:database-export-path';
+const DATABASE_FILE_PATH_CHANNEL = 'dbolt:database-file-path';
 const OPENAI_OAUTH_EXTERNAL_CHANNEL = 'dbolt:openai-oauth-external';
 
 contextBridge.exposeInMainWorld('dboltInternalApi', {
@@ -114,6 +115,15 @@ contextBridge.exposeInMainWorld('dboltFileSystem', {
     filePath: string | null;
   }> => {
     return ipcRenderer.invoke(DATABASE_EXPORT_PATH_CHANNEL, suggestedFileName) as Promise<{
+      canceled: boolean;
+      filePath: string | null;
+    }>;
+  },
+  chooseDatabaseFile: async (kind: 'sqlite' | 'firebird', currentPath?: string): Promise<{
+    canceled: boolean;
+    filePath: string | null;
+  }> => {
+    return ipcRenderer.invoke(DATABASE_FILE_PATH_CHANNEL, kind, currentPath) as Promise<{
       canceled: boolean;
       filePath: string | null;
     }>;
