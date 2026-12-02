@@ -101,6 +101,22 @@ export class ConnectionsService {
     return response.data
   }
 
+  async reorderConnections(orderedIds: number[]): Promise<void> {
+    this.cache.update<SavedConnection[]>(this.connectionsCacheKey, (connections = []) => {
+      const position = new Map(orderedIds.map((id, index) => [id, index]))
+      return [...connections].sort((left, right) =>
+        (position.get(left.id) ?? Number.MAX_SAFE_INTEGER) - (position.get(right.id) ?? Number.MAX_SAFE_INTEGER)
+      )
+    })
+
+    try {
+      await this.IAPI.put('/api/connections/order', { ids: orderedIds })
+    } catch (error) {
+      await this.loadConnections(true)
+      throw error
+    }
+  }
+
   async deleteConnection(id: number): Promise<void> {
     await this.IAPI.delete(`/api/connections/${id}`)
     this.removeConnection(id)
