@@ -32,6 +32,7 @@ import {
   OPENAI_MODEL_OPTIONS
 } from '../../../services/ai-assistant/ai-assistant-model-catalog'
 import { expandCollapse, fadeIn, fadeInOut, slideInOut } from '../../../animations/dbolt-animations'
+import { ConnectionTargetsService } from '../../../services/connection-targets/connection-targets.service'
 
 type SettingsTab = 'query' | 'connections' | 'autocomplete' | 'highlight' | 'appearance' | 'language' | 'ai'
 
@@ -154,7 +155,8 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
     private language: AppLanguageService,
     private aiSettingsService: AiAssistantSettingsService,
     private openAiOAuth: OpenAiOAuthSessionService,
-    private theme: AppThemeService
+    private theme: AppThemeService,
+    private connectionTargets: ConnectionTargetsService
   ) {
     this.defaultQueryRows = this.settings.getDefaultQueryRows()
     this.connectionExpirationMinutes = this.settings.getConnectionExpirationMinutes()
@@ -511,11 +513,11 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get requiresDefaultDatabase(): boolean {
-    return ['MySQL', 'MariaDB', 'Postgres', 'SqlServer'].includes(this.selectedConnection?.database || '')
+    return this.connectionTargets.requiresDatabase(this.selectedConnection?.database || '')
   }
 
   get requiresDefaultSchema(): boolean {
-    return ['Hana', 'Postgres', 'SqlServer', 'Oracle'].includes(this.selectedConnection?.database || '')
+    return this.connectionTargets.requiresSchema(this.selectedConnection?.database || '')
   }
 
   get currentDefaultTarget(): string {
@@ -750,33 +752,7 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
     this.connectionError = ''
 
     try {
-      const connectionKey = `settings-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
-      const connectionResult: any = await this.IAPI.post(
-        `/api/${this.selectedConnection.database}/${this.selectedConnection.version}/connect`,
-        {
-          host: this.selectedConnection.host,
-          port: this.selectedConnection.port,
-          user: this.selectedConnection.user,
-          password: this.selectedConnection.password,
-          serviceName: this.selectedConnection.serviceName,
-          databasePath: this.selectedConnection.databasePath,
-          connectionKey
-        }
-      )
-
-      if (connectionResult?.success === false) {
-        throw new Error(connectionResult.error || connectionResult.message || this.t('settings.connections.connectionFailed'))
-      }
-
-      const response: any = await this.IAPI.get(
-        `/api/${this.selectedConnection.database}/${this.selectedConnection.version}/list-databases-and-schemas?connectionKey=${encodeURIComponent(connectionKey)}`
-      )
-
-      if (response?.success === false) {
-        throw new Error(response.error || response.message || this.t('settings.connections.loadTargetsFailed'))
-      }
-
-      this.schemaOptions = response.data || []
+      this.schemaOptions = await this.connectionTargets.load(this.selectedConnection)
       this.defaultDatabaseList = this.schemaOptions.map((item: any) => ({ name: item.database }))
 
       if (!this.requiresDefaultDatabase && this.schemaOptions[0]) {
@@ -836,8 +812,9 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
         port: connection.port,
         user: connection.user,
         password: connection.password,
-        defaultDatabase: this.requiresDefaultDatabase ? this.selectedDefaultDatabase || undefined : undefined,
-        defaultSchema: this.requiresDefaultSchema ? this.selectedDefaultSchema || undefined : undefined
+        serviceName: connection.serviceName,
+        databasePath: connection.databasePath,
+        ...this.connectionTargets.toDefaultTarget(connection.database, this.selectedDefaultDatabase, this.selectedDefaultSchema)
       })
 
       if (this.selectedConnection?.id === connection.id) {
@@ -939,12 +916,9 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private refreshSchemaList(): void {
-    const selectedDatabase = this.requiresDefaultDatabase
-      ? this.selectedDefaultDatabase
-      : this.schemaOptions[0]?.database
-
-    const databaseInfo = this.schemaOptions.find((item: any) => item.database === selectedDatabase)
-    this.defaultSchemaList = (databaseInfo?.schemas || []).map((schema: string) => ({ name: schema }))
+    this.defaultSchemaList = this.connectionTargets
+      .schemasFor(this.selectedConnection?.database || '', this.schemaOptions, this.selectedDefaultDatabase)
+      .map((schema) => ({ name: schema }))
   }
 
   private validateSelectedTarget(): void {
