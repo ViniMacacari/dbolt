@@ -294,11 +294,7 @@
     transition: padding-bottom .16s ease;
 
     &:has(.dropdown-open) {
-        padding-bottom: 176px;
-    }
-
-    ::ng-deep .dropdown-list {
-        max-height: 168px;
+        padding-bottom: 210px;
     }
 }
 
