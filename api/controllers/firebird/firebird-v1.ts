@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 
+import FirebirdV1 from '../../models/firebird/firebird-v1.js';
+
 import SFirebirdV1 from '../../services/connections/firebird/firebird-v1.js';
 import LSFirebirdV1 from '../../services/lists/firebird/firebird-v1.js';
 import SSchemaFirebirdV1 from '../../services/schemas/firebird/firebird-v1.js';
@@ -223,6 +225,24 @@ class CFirebirdV1 {
   async objectDiagram(req: Request<TableNameParams>, res: Response): Promise<void> {
     try {
       sendServiceResult(res, await DiagramFirebirdV1.objectDiagram(req.params.tableName, getConnectionKey(req)));
+    } catch (error: unknown) {
+      sendInternalError(res, error);
+    }
+  }
+
+  async disconnect(
+    req: Request<Record<string, never>, unknown, ConnectionContextPayload>,
+    res: Response
+  ): Promise<void> {
+    const connectionKey = req.body?.connectionKey;
+    if (!connectionKey || connectionKey === 'default') {
+      sendBadRequest(res, 'A dedicated connection key is required');
+      return;
+    }
+
+    try {
+      await new FirebirdV1().disconnect(connectionKey);
+      sendServiceResult(res, { success: true, message: 'Disconnected' });
     } catch (error: unknown) {
       sendInternalError(res, error);
     }
