@@ -105,7 +105,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
   aiSettingsLoading: boolean = false
   aiSettingsSaving: boolean = false
   aiRemovingApiKey: AiAssistantApiKeyProvider | null = null
-  aiSettingsMessage: string = ''
   aiSettingsError: string = ''
   aiProvider: AiAssistantProvider = 'openai'
   aiModel: string = 'gpt-5.4-mini'
@@ -308,7 +307,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
 
     this.aiProvider = provider
     this.aiModel = this.defaultModelForAiProvider(provider)
-    this.aiSettingsMessage = ''
     this.aiSettingsError = ''
 
     if (provider === 'openai') {
@@ -334,19 +332,16 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
 
     const value = item?.['value']
     this.aiModel = typeof value === 'string' ? value : this.defaultModelForAiProvider(this.aiProvider)
-    this.aiSettingsMessage = ''
     this.requestAiAutoSave(0)
   }
 
   onAiModelInput(event: Event): void {
     this.aiModel = (event.target as HTMLInputElement).value
-    this.aiSettingsMessage = ''
     this.requestAiAutoSave()
   }
 
   onAiCustomEndpointChanged(event: Event): void {
     this.aiCustomEndpointEnabled = (event.target as HTMLInputElement).checked
-    this.aiSettingsMessage = ''
 
     if (!this.aiCustomEndpointEnabled) {
       this.aiBaseUrl = DEFAULT_AI_BASE_URL
@@ -357,7 +352,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
 
   onAiBaseUrlInput(event: Event): void {
     this.aiBaseUrl = (event.target as HTMLInputElement).value
-    this.aiSettingsMessage = ''
     this.requestAiAutoSave()
   }
 
@@ -366,7 +360,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
       ...this.aiApiKeys,
       [provider]: (event.target as HTMLInputElement).value
     }
-    this.aiSettingsMessage = ''
     this.requestAiAutoSave(700)
   }
 
@@ -376,7 +369,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
       ...this.aiLimits,
       [key]: this.normalizeAiLimit(key, value)
     }
-    this.aiSettingsMessage = ''
     this.requestAiAutoSave()
   }
 
@@ -402,7 +394,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
       this.aiSavePending = false
       this.aiSaveInProgress = true
       this.aiSettingsSaving = true
-      this.aiSettingsMessage = ''
       this.aiSettingsError = ''
       const revision = this.aiSettingsRevision
       const apiKeys: Partial<Record<AiAssistantApiKeyProvider, string>> = {}
@@ -425,7 +416,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
 
         if (revision === this.aiSettingsRevision) {
           this.applyAiSettings(settings)
-          this.aiSettingsMessage = this.t('generic.saved')
         } else {
           this.aiSettings = settings
         }
@@ -445,7 +435,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
     if (this.aiSettingsSaving || this.aiSettingsLoading || this.aiRemovingApiKey) return
 
     this.aiRemovingApiKey = provider
-    this.aiSettingsMessage = ''
     this.aiSettingsError = ''
 
     try {
@@ -455,7 +444,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
 
       this.applyAiSettings(settings)
       this.aiSettingsSaved.emit(settings)
-      this.aiSettingsMessage = this.t('settings.ai.apiKeys.removed')
     } catch (error: unknown) {
       this.aiSettingsError = this.getErrorMessage(error, this.t('settings.ai.saveFailed'))
     } finally {
@@ -468,7 +456,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
 
     this.aiOpenAiOAuthSigningIn = true
     this.aiSettingsError = ''
-    this.aiSettingsMessage = ''
 
     try {
       const status = await this.openAiOAuth.signIn((nextStatus) => {
@@ -479,7 +466,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
       this.patchOpenAiOAuthConnectionStatus(status.connected)
       if (this.aiSettings) this.aiSettingsSaved.emit(this.aiSettings)
       await this.loadOpenAiOAuthModels()
-      this.aiSettingsMessage = this.t('settings.ai.oauth.connected')
     } catch (error: unknown) {
       this.aiSettingsError = this.getErrorMessage(error, this.t('settings.ai.oauth.loginFailed'))
     } finally {
@@ -492,7 +478,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
 
     this.aiOpenAiOAuthSigningIn = true
     this.aiSettingsError = ''
-    this.aiSettingsMessage = ''
 
     try {
       const status = await this.openAiOAuth.disconnect()
@@ -500,7 +485,6 @@ export class SettingsComponent implements OnInit, OnChanges, OnDestroy {
       this.aiOpenAiOAuthModels = []
       this.patchOpenAiOAuthConnectionStatus(false)
       if (this.aiSettings) this.aiSettingsSaved.emit(this.aiSettings)
-      this.aiSettingsMessage = this.t('settings.ai.oauth.disconnected')
     } catch (error: unknown) {
       this.aiSettingsError = this.getErrorMessage(error, this.t('settings.ai.oauth.logoutFailed'))
     } finally {
